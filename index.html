@@ -104,7 +104,7 @@ const VARSAYILAN_AYARLAR = {
   TTS_SES: "tr-TR-AhmetNeural", TTS_HIZ: "+10%", SES_MOTORU: "edge", ELEVENLABS_SES: "75SIZa3vvET95PHhf1yD", KARARTMA: 0.35, VIDEO_KLIP_ONCELIKLI: true,
   ALTYAZI_BOYUT: 96, ALTYAZI_KELIME: 3, HOOK_SURE: 2.8, HOOK_BOYUT: 100,
   GORSEL_CESITLILIK: true, SERI_ETIKETI: true, FON_MUZIGI: true, MUZIK_SESI: 0.16, OTOMATIK_YORUM: true,
-  IZIN_SURESIZ: false, ONERI_KARARLARI: {}, URETIM_DURAKLAT: false, GUNLUK_SURE: 30, AYLIK_BUTCE: 0, BUTCE_DAVRANIS: "ucuz", KONU_NOTU: "", SENARYO_NOTU: "", GORSEL_NOTU: "", CLOUDFLARE_HESAP: "", CLOUDFLARE_HESAP_2: "", CLOUDFLARE_AKTIF: 1, TIKTOK_MOD: "kapali", TIKTOK_CLIENT_KEY: "", TIKTOK_DONUS: "", UYGUNLUK_KONTROLU: "kapali", OZEL_KONULAR: [], YUKLEME_ONCEDEN_SAAT: 30, URETIM_RITMI: "gunluk", TALEP_KONTROLU: true, STIL_TERCIHLERI: {}, ANIMASYON_STILI: "Modern bilim anlatım animasyonu gibi temiz, stilize 3D görüntü; içini gösteren kesit görünüm; yumuşak stüdyo ışığı; koyu lacivert arka plan; sıcak turuncu vurgular; mat ve pürüzsüz yüzeyler; yüksek detay; konu ortada", ANIMASYON_VARSAYILAN: false, KANAL_TURU: "bilim", HIKAYE_STILI: "Bütün resim çok sayıda küçük, düzensiz cam taşından oluşan, zengin ayrıntılı mozaik vitray; ince koyu derz çizgileri; camlardan süzülen ışık huzmeleri ve parlayan cam parçaları; arka planda da ayrıntılı desenler, bitkiler, yapılar ve gökyüzü; düz 2D çizim; sıcak toprak kahvesi, altın, kehribar ve bej tonlar; ayrıntılı ama okunaklı karakterler; fotoğraf değil; yazı, harf, dini sembol, haç, hale, melek yok", HIKAYE_SURE: 35, HIKAYE_SERI_ACIK: [], HIKAYE_OGRENME: "dengeli", HIKAYE_CIZIM_MODELI: "@cf/black-forest-labs/flux-2-klein-4b", HIKAYE_KONTROL_ESIK: 7, HIKAYE_YENIDEN_CIZIM: 4, HIKAYE_YENIDEN_BUTCE: 20, HIKAYE_ACIL_HAK: 4, HIKAYE_KALITE_HAK: 3, HIKAYE_GUCLU_ESIK: 3, HIKAYE_KALITE_YEDEK: true, HIKAYE_YAYIN_ESIGI: 5, HIKAYE_HAREKET: "normal", HIKAYE_TAS_BOYUTU: "kapali", HIKAYE_KALIP_ACIK: [], HIKAYE_TON_ACIK: [], HIKAYE_KAPANIS_ACIK: [],
+  IZIN_SURESIZ: false, ONERI_KARARLARI: {}, ONERI_GECMIS: {}, FIKIR_KARARLARI: {}, URETIM_DURAKLAT: false, GUNLUK_SURE: 30, AYLIK_BUTCE: 0, BUTCE_DAVRANIS: "ucuz", KONU_NOTU: "", SENARYO_NOTU: "", GORSEL_NOTU: "", CLOUDFLARE_HESAP: "", CLOUDFLARE_HESAP_2: "", CLOUDFLARE_AKTIF: 1, TIKTOK_MOD: "kapali", TIKTOK_CLIENT_KEY: "", TIKTOK_DONUS: "", UYGUNLUK_KONTROLU: "kapali", OZEL_KONULAR: [], YUKLEME_ONCEDEN_SAAT: 30, URETIM_RITMI: "gunluk", TALEP_KONTROLU: true, STIL_TERCIHLERI: {}, ANIMASYON_STILI: "Modern bilim anlatım animasyonu gibi temiz, stilize 3D görüntü; içini gösteren kesit görünüm; yumuşak stüdyo ışığı; koyu lacivert arka plan; sıcak turuncu vurgular; mat ve pürüzsüz yüzeyler; yüksek detay; konu ortada", ANIMASYON_VARSAYILAN: false, KANAL_TURU: "bilim", HIKAYE_STILI: "Bütün resim çok sayıda küçük, düzensiz cam taşından oluşan, zengin ayrıntılı mozaik vitray; ince koyu derz çizgileri; camlardan süzülen ışık huzmeleri ve parlayan cam parçaları; arka planda da ayrıntılı desenler, bitkiler, yapılar ve gökyüzü; düz 2D çizim; sıcak toprak kahvesi, altın, kehribar ve bej tonlar; ayrıntılı ama okunaklı karakterler; fotoğraf değil; yazı, harf, dini sembol, haç, hale, melek yok", HIKAYE_SURE: 35, HIKAYE_SERI_ACIK: [], HIKAYE_OGRENME: "dengeli", HIKAYE_CIZIM_MODELI: "@cf/black-forest-labs/flux-2-klein-4b", HIKAYE_KONTROL_ESIK: 7, HIKAYE_YENIDEN_CIZIM: 4, HIKAYE_YENIDEN_BUTCE: 20, HIKAYE_ACIL_HAK: 4, HIKAYE_KALITE_HAK: 3, HIKAYE_GUCLU_ESIK: 3, HIKAYE_KALITE_YEDEK: true, HIKAYE_YAYIN_ESIGI: 5, HIKAYE_HAREKET: "normal", HIKAYE_TAS_BOYUTU: "kapali", HIKAYE_KALIP_ACIK: [], HIKAYE_TON_ACIK: [], HIKAYE_KAPANIS_ACIK: [],
   HIKAYE_KALIPLARI: {celiski: "Çelişkili açılış → geçmişe dönüş → mücadele / vazgeçiş → ders izleyiciye bağlanır",
     sondan: "Sondaki garip anı göster ama NEDENİNİ ve dersi söyleme → başa dön → hatanın anı → tek cümlelik hikmet",
     iki_kez: "Aynı durumun iki karşılaşması → değişen tek şey → ikinci karşılaşma → ders sahnenin içinden",
@@ -610,7 +610,7 @@ const gunlukSureAl = () => hikayeKanali() ? (vAyar("HIKAYE_SURE") || 35) : (vAya
 // 🔁 Kanal profili değiştir: şu anki ayarlar kanal_profilleri/<tür>.json'a saklanır, hedef kanalın saklı ayarları geri gelir.
 // Bağlantı / maliyet ayarları iki kanalda ortak kalır.
 const ORTAK_AYARLAR = ["CLOUDFLARE_HESAP", "CLOUDFLARE_HESAP_2", "CLOUDFLARE_AKTIF", "TIKTOK_MOD", "TIKTOK_CLIENT_KEY", "TIKTOK_DONUS", "EK_SAGLAYICILAR", "GOREV_MODELLERI", "MALIYET_SIFIR", "AYLIK_BUTCE", "BUTCE_DAVRANIS",
-  "IZIN_SURESIZ", "ONERI_KARARLARI", "MALIYET_PROFILI", "URETIM_DURAKLAT"];
+  "IZIN_SURESIZ", "ONERI_KARARLARI", "ONERI_GECMIS", "FIKIR_KARARLARI", "MALIYET_PROFILI", "URETIM_DURAKLAT"];
 async function kanalDegistir(hedef) {
   const simdiki = await dosyaOku("ayarlar.json", {});
   const cur = (simdiki && simdiki.KANAL_TURU) || "bilim";
@@ -1890,6 +1890,9 @@ async function istatistik() {
         <div class="cubuk"><i style="width:${50 * a}%"></i></div></div>`).join("")}
       ${st.stil_tavsiyesi ? `<p class="alt">🎬 Görsel stil: ${esc(st.stil_tavsiyesi)}</p>` : ""}
       ${st.deneme ? `<p class="alt">🧪 Bu hafta denenecek: ${esc(st.deneme)}</p>` : ""}
+      ${st.tikanma && st.tikanma.son && st.tikanma.onceki && st.tikanma.onceki.video ? `<p class="alt">${st.tikanma.var ? "⚠️ <b>Tıkanma:</b>" : "📈"} son 2 hafta ortanca ~${Math.round(st.tikanma.son.izlenme || 0)} izlenme (${st.tikanma.son.video} video) · önceki 2 hafta ~${Math.round(st.tikanma.onceki.izlenme || 0)} (${st.tikanma.onceki.video} video)</p>` : ""}
+      ${st.deneme_haftasi && st.deneme_haftasi.bitis >= new Date().toISOString().slice(0, 10) ? `<p class="alt">🧪 <b>Deneme haftası</b> (${esc(st.deneme_haftasi.baslangic)} → ${esc(st.deneme_haftasi.bitis)}): bu hafta 1 video bilerek farklı üretilir (az denenmiş kalıp/ton/kapanış${st.deneme_haftasi.fikir ? " + " + esc(st.deneme_haftasi.fikir) : ""}).</p>` : ""}
+      ${(st.uygulanan_arsiv || []).length ? `<b>📒 Uygulanan önerilerin karnesi</b><ul class="alt">${st.uygulanan_arsiv.slice().reverse().map(o => `<li>${{iyi: "🟢", kotu: "🔴", notr: "⚪", bekliyor: "⏳", belirsiz: "❔"}[o.sonuc] || "⏳"} <b>${esc(ONERI_ADLARI[o.alan] || o.alan)}</b> (${esc(o.zaman)}): ${o.sonuc === "bekliyor" ? "ölçmek için yeterli video yok" : o.sonuc === "belirsiz" ? "öncesinde yeterli video yok" : `önce ~${Math.round((o.once || {}).izlenme || 0)} → sonra ~${Math.round((o.sonra || {}).izlenme || 0)} izlenme`}${o.karisik ? " · aynı dönemde başka değişiklik de var" : ""}</li>`).join("")}</ul>` : ""}
       ${(st.gecmis || []).length > 1 ? `<details><summary class="alt">Önceki haftalar</summary><ul class="alt">${(st.gecmis || []).slice(0, -1).reverse().map(h => `<li><b>${esc(h.tarih)}</b>: ${esc(h.ozet)}</li>`).join("")}</ul></details>` : ""}
     </div>` : `<div class="kart"><h3>🧠 Sistemin öğrendikleri</h3><p class="alt">İlk analiz yeterli veri birikince (en az 6 video) Perşembe üretiminde yapılır.</p></div>`;
   if (perf && (perf.videolar || []).length) {
@@ -2075,22 +2078,47 @@ async function oneriSeridi() {
     const [st, ayar] = await Promise.all([dosyaOku("strateji.json", null), dosyaOku("ayarlar.json", {})]);
     const kararlar = ayar.ONERI_KARARLARI || {};
     const bekleyen = ((st && st.oneriler) || []).filter(o => !kararlar[o.id]);
-    if (!bekleyen.length) { $("#oneriSerit").innerHTML = ""; return; }
-    $("#oneriSerit").innerHTML = `<div class="kart" style="margin-top:8px;border-color:var(--mavi)">
+    const fk = ayar.FIKIR_KARARLARI || {};
+    const fikirler = ((st && st.yeni_fikirler) || []).filter(f => !fk[f.id]);
+    if (!bekleyen.length && !fikirler.length) { $("#oneriSerit").innerHTML = ""; return; }
+    const fikirHtml = fikirler.length ? `<div class="kart" style="margin-top:8px;border-color:var(--yesil, #2e8b57)">
+      <b>🚀 Sistemin yeni fikirleri</b> <span class="ince">· sistemde henüz olmayan şeyler · 👍 dediklerini Claude Code'a "onayladığım fikirleri kur" diyerek yaptırırsın</span>
+      ${fikirler.map(f => `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--cizgi)">
+        <div><b>${esc(f.baslik)}</b> <span class="ince">· 💰 ${esc({bedava: "bedava", az: "az maliyet", orta: "orta maliyet"}[f.maliyet] || "maliyet ?")} · 🛠️ ${esc({kolay: "kolay", orta: "orta", zor: "zor"}[f.zorluk] || "?")}</span></div>
+        <div>${esc(f.aciklama)}</div>${f.neden ? `<div class="ince">Neden: ${esc(f.neden)}</div>` : ""}
+        <div class="satir" style="margin-top:6px"><button class="ana" data-fikir="${esc(f.id)}" data-karar="evet">👍 Yapılsın</button>
+          <button data-fikir="${esc(f.id)}" data-karar="hayir">👎 Gerek yok</button></div></div>`).join("")}</div>` : "";
+    $("#oneriSerit").innerHTML = (bekleyen.length ? `<div class="kart" style="margin-top:8px;border-color:var(--mavi)">
       <b>💡 Sistemin önerileri</b> <span class="ince">· ${esc(st.tarih)} haftalık analizinden · onaylamadan hiçbir ayar değişmez</span>
       ${bekleyen.map(o => {
         return `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--cizgi)">
-          <div><b>${esc(ONERI_ADLARI[o.alan] || o.alan)}</b>: ${oneriYazi(o, ayar)}</div>
+          <div>${o.geri_al ? `<span class="rozet">↩️ Geri alma önerisi</span> ` : ""}<b>${esc(ONERI_ADLARI[o.alan] || o.alan)}</b>: ${oneriYazi(o, ayar)}</div>
           ${o.neden ? `<div class="ince">Neden: ${esc(o.neden)}</div>` : ""}
           <div class="satir" style="margin-top:6px"><button class="ana" data-oneri="${esc(o.id)}" data-karar="uygulandi">✅ Uygula</button>
             <button data-oneri="${esc(o.id)}" data-karar="gecildi">✖ Geç</button></div></div>`;
-      }).join("")}</div>`;
+      }).join("")}</div>` : "") + fikirHtml;
+    document.querySelectorAll("[data-fikir]").forEach(b => b.onclick = async () => {
+      const f = fikirler.find(x => x.id === b.dataset.fikir);
+      document.querySelectorAll(`[data-fikir="${f.id}"]`).forEach(x => x.disabled = true);
+      try {
+        const taze = await dosyaOku("ayarlar.json", {});
+        taze.FIKIR_KARARLARI = {...(taze.FIKIR_KARARLARI || {}), [f.id]: {karar: b.dataset.karar, baslik: f.baslik, aciklama: f.aciklama, zaman: new Date().toISOString().slice(0, 10)}};
+        await dosyaYaz("ayarlar.json", taze, `Panel: fikir ${b.dataset.karar === "evet" ? "onaylandı" : "istenmedi"} (${f.baslik})`);
+        bildir(b.dataset.karar === "evet" ? "👍 Not edildi. Claude Code'a \"onayladığım fikirleri kur\" de." : "Tamam, bu fikir bir daha önerilmeyecek.", 5000);
+        oneriSeridi();
+      } catch (e) { bildir("❌ " + e.message, 6000); document.querySelectorAll(`[data-fikir="${f.id}"]`).forEach(x => x.disabled = false); }
+    });
     document.querySelectorAll("[data-oneri]").forEach(b => b.onclick = async () => {
       const o = bekleyen.find(x => x.id === b.dataset.oneri);
       document.querySelectorAll(`[data-oneri="${o.id}"]`).forEach(x => x.disabled = true);
       try {
         const taze = await dosyaOku("ayarlar.json", {});
-        if (b.dataset.karar === "uygulandi") oneriUygula(taze, o);
+        if (b.dataset.karar === "uygulandi") {
+          // 📒 öneri karnesi: ne zaman uygulandı + önceki değer (kötüleşirse geri alma önerisi için)
+          const onceki = taze[o.alan] ?? VARSAYILAN_AYARLAR[o.alan] ?? null;
+          oneriUygula(taze, o);
+          taze.ONERI_GECMIS = {...(taze.ONERI_GECMIS || {}), [o.id]: {zaman: new Date().toISOString().slice(0, 10), onceki}};
+        }
         taze.ONERI_KARARLARI = {...(taze.ONERI_KARARLARI || {}), [o.id]: b.dataset.karar};
         await dosyaYaz("ayarlar.json", taze, `Panel: öneri ${b.dataset.karar === "uygulandi" ? "uygulandı" : "geçildi"} (${o.alan})`);
         bildir(b.dataset.karar === "uygulandi" ? "✅ Uygulandı, bir sonraki üretimde geçerli." : "Geçildi, bir daha önerilmeyecek.", 4000);
