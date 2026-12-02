@@ -123,7 +123,7 @@ const VARSAYILAN_AYARLAR = {
     ters_kose: "Ters köşe son: son cümlede beklenmedik bir gerçek; ders açıkça söylenmez, sezdirilir",
     sessiz: "Sessiz bitiş: dersi söyleme; son sahne ya da son replik dersi kendisi versin",
     atasozu: "Atasözü / vecize: hikâyeye uyan bilinen bir atasözü ya da vecizeyle bitir"},
-  HIKAYE_SES_ID: "", HIKAYE_SES_DUYGU: null, ANIMASYON_BILGI_ETIKETI: true, EK_SAGLAYICILAR: [], GOREV_MODELLERI: {},
+  HIKAYE_SES_ID: "", HIKAYE_SES_MODEL: "", HIKAYE_SES_DUYGU: null, ANIMASYON_BILGI_ETIKETI: true, EK_SAGLAYICILAR: [], GOREV_MODELLERI: {},
   SES_EK_MODEL: "", SES_EK_SES: "alloy", SES_EK_FIYAT: 15, ELEVENLABS_MODEL: "eleven_multilingual_v2", ELEVENLABS_BITIS: "",
   GORSEL_KAYNAKLARI: ["nasa_wiki", "pexels_video", "pixabay_video", "pexels_foto", "pixabay_foto"],
   OZEL_KAYNAKLAR: true,
@@ -531,7 +531,7 @@ function siradakiAlan() {
       const hk = v.tur === "hikaye" ? [v.seri || v.seri_secim ? "📺 " + (v.seri || v.seri_secim) : "",
         v.kalip ? "🧩 " + bicimAdi("kalip", v.kalip) : "🧩 kalıp: sistem seçecek", v.ton ? "🎭 " + bicimAdi("ton", v.ton) : "",
         v.kapanis ? "🎬 " + bicimAdi("kapanis", v.kapanis) : "", `⏱️ ${v.hedef_sure || vAyar("HIKAYE_SURE") || 35} sn`,
-        v.ses_id ? "🎙️ özel ses" : "", v.cizim_stili ? "🪟 özel stil" : "", v.video_notu ? "📝 özel talimat" : ""].filter(Boolean).join(" · ") : "";
+        v.ses_id ? "🎙️ özel ses" : "", v.ses_model ? "🎙️ " + (v.ses_model === "en_yeni" ? "yeni ses modeli" : v.ses_model) : "", v.cizim_modeli ? "🖌️ " + ((CIZIM_MODELLERI.find(x => x[0] === v.cizim_modeli) || [, v.cizim_modeli])[1].split(" — ")[0]) : "", v.cizim_stili ? "🪟 özel stil" : "", v.video_notu ? "📝 özel talimat" : ""].filter(Boolean).join(" · ") : "";
       konu = `<b>${v.gorunum === "animasyon" ? "🎬 " : ""}${esc(v.baslik || v.konu)}</b>${v.baslik && v.baslik !== v.konu ? `<div class="ince">Konu: ${esc(v.konu)}</div>` : ""}`
         + (hk ? `<div class="ince">${esc(hk)}</div>` : "")
         + (bk ? `<div class="ince">⏳ yeni konu işleniyor: ${esc(bk.duzenle.find(d => d.id === v.id).konu)}</div>` : "");
@@ -601,12 +601,21 @@ const kalipSecim = (id, deger, v) => !hikayeKanali() ? "" : `<div>${bicimSecim("
 const kalipDeger = id => $("#" + id) ? $("#" + id).value : undefined;
 const bicimDegerleri = id => $("#" + id) ? {kalip: $("#" + id).value, ton: $("#" + id + "Ton").value, kapanis: $("#" + id + "Kap").value} : {};
 // 📖 Bu videoya özel masalcı ses + çizim stili (boşsa Ayarlar'daki genel değer)
-const hikayeOzelAlan = (p, v) => !hikayeKanali() ? "" : `<details ${v && (v.ses_id || v.cizim_stili) ? "open" : ""}><summary class="alt">🎙️ Ses ve 🪟 çizim stili (sadece bu video)</summary>
+const hikayeOzelAlan = (p, v) => !hikayeKanali() ? "" : `<details ${v && (v.ses_id || v.cizim_stili || v.ses_model || v.cizim_modeli) ? "open" : ""}><summary class="alt">🎙️ Ses ve 🪟 çizim (sadece bu video)</summary>
   <label>Masalcı ses kimliği (Voice ID) <span class="ince">(boşsa Ayarlar'daki ses)</span></label>
   <input id="${p}SesId" placeholder="${esc(vAyar("HIKAYE_SES_ID") || "DpEiQMnL9WxMsymCsjPY")}" value="${esc((v && v.ses_id) || "")}">
+  <label>Ses modeli</label><select id="${p}SesModel"><option value="">Ayarlar'daki (${esc(vAyar("HIKAYE_SES_MODEL") === "en_yeni" ? "en yeni" : "eleven_v3")})</option>${SES_MODELLERI.filter(x => x[0]).map(([k, ad]) => `<option value="${k}" ${v && v.ses_model === k ? "selected" : ""}>${esc(ad)}</option>`).join("")}<option value="eleven_v3" ${v && v.ses_model === "eleven_v3" ? "selected" : ""}>eleven_v3 (onaylı)</option></select>
+  <label>Çizim modeli</label><select id="${p}CizimModeli"><option value="">Ayarlar'daki</option>${CIZIM_MODELLERI.map(([k, ad]) => `<option value="${k}" ${v && v.cizim_modeli === k ? "selected" : ""}>${esc(ad)}</option>`).join("")}</select>
   <label>Çizim stili <span class="ince">(boşsa Ayarlar'daki stil; Türkçe yaz)</span></label>
   <textarea id="${p}CizimStili" style="min-height:60px" placeholder="ör. Osmanlı minyatürü gibi, altın varaklı">${esc((v && v.cizim_stili) || "")}</textarea></details>`;
-const hikayeOzelDeger = p => $("#" + p + "SesId") ? {ses_id: $("#" + p + "SesId").value.trim(), cizim_stili: $("#" + p + "CizimStili").value.trim()} : {};
+const hikayeOzelDeger = p => $("#" + p + "SesId") ? {ses_id: $("#" + p + "SesId").value.trim(), cizim_stili: $("#" + p + "CizimStili").value.trim(),
+  ses_model: $("#" + p + "SesModel").value, cizim_modeli: $("#" + p + "CizimModeli").value} : {};
+const SES_MODELLERI = [["", "eleven_v3 — onaylı masalcı sesi (şimdiki)"], ["en_yeni", "🆕 En yeni model (v4…) — denemek için; olmazsa v3"]];
+const CIZIM_MODELLERI = [["@cf/black-forest-labs/flux-2-klein-4b", "FLUX.2 klein 4B — ucuz, karakter referanslı · önerilen"],
+        ["@cf/black-forest-labs/flux-2-klein-9b", "FLUX.2 klein 9B — daha detaylı, pahalı"],
+        ["@cf/black-forest-labs/flux-2-dev", "FLUX.2 dev — en ağır, en yavaş"],
+        ["leonardo_lucid", "🆕 Leonardo Lucid Origin — yeni, referanssız (karakter yazıyla tarif edilir)"],
+        ["leonardo_phoenix", "🆕 Leonardo Phoenix — yeni, referanssız"]];
 const gunlukSureAl = () => hikayeKanali() ? (vAyar("HIKAYE_SURE") || 35) : (vAyar("GUNLUK_SURE") || 30);
 // 🔁 Kanal profili değiştir: şu anki ayarlar kanal_profilleri/<tür>.json'a saklanır, hedef kanalın saklı ayarları geri gelir.
 // Bağlantı / maliyet ayarları iki kanalda ortak kalır.
@@ -1238,6 +1247,9 @@ async function ayarlar() {
       <p class="alt">📖 Hikâyeler ElevenLabs <b>masalcı sesiyle</b> (eleven_v3, duygu etiketleri, tek parça) anlatılır. Olmazsa (kota, hata) aşağıdaki normal ses ayarlarıyla seslendirilir.</p>
       <label>Masalcı ses kimliği (Voice ID) <span class="ince">(boşsa Emrullah Uzun — seçtiğin E3)</span></label>
       <input id="hSesId" placeholder="DpEiQMnL9WxMsymCsjPY" value="${esc(a.HIKAYE_SES_ID || "")}">
+      <label>🎙️ Ses modeli</label>
+      <select id="hSesModel">${secenek(a.HIKAYE_SES_MODEL || "", SES_MODELLERI)}</select>
+      <p class="ince">"En yeni model" seçilirse ElevenLabs'in Türkçe destekleyen en yeni modeli otomatik bulunur; duygu etiketleri ([softly] gibi) o modelde kullanılmaz. Hata verirse o video onaylı v3 ile seslendirilir.</p>
       <label>Ses ne kadar duygulu olsun?</label>
       <select id="hSesDuygu">${secenek(a.HIKAYE_SES_DUYGU == null ? "" : String(a.HIKAYE_SES_DUYGU), [["", "En duygulu (seçtiğin E3, önerilen)"], ["0.5", "Dengeli"], ["1", "Sakin ve düz"]])}</select>
       <p class="ince">Duygulu ses daha canlı anlatır ama ara sıra tonlaması tuhaf çıkabilir; sakin ses daha düzdür, hata yapmaz.</p>
@@ -1266,11 +1278,8 @@ async function ayarlar() {
       <label>🪟 Çizim stili <span class="ince">(Türkçe yaz; çizime giderken İngilizceye çevrilir)</span></label>
       <textarea id="hikayeStil" style="min-height:90px">${esc(a.HIKAYE_STILI || "")}</textarea>
       <label>🖌️ Çizim modeli</label>
-      <select id="hikayeModel">${secenek(a.HIKAYE_CIZIM_MODELI || VARSAYILAN_AYARLAR.HIKAYE_CIZIM_MODELI, [
-        ["@cf/black-forest-labs/flux-2-klein-4b", "FLUX.2 klein 4B — ucuz (ücretsiz kotayla günde ~55 çizim ≈ 2-3 video) · önerilen"],
-        ["@cf/black-forest-labs/flux-2-klein-9b", "FLUX.2 klein 9B — daha detaylı, pahalı (ücretsizle günde ~7 çizim, video yetmez)"],
-        ["@cf/black-forest-labs/flux-2-dev", "FLUX.2 dev — en ağır, en yavaş"]])}</select>
-      <p class="ince">Seçtiğin model önce denenir; hata verirse diğerleri yedek olarak kullanılır. Bir hikâye videosu ~15-20 çizim ister.</p>
+      <select id="hikayeModel">${secenek(a.HIKAYE_CIZIM_MODELI || VARSAYILAN_AYARLAR.HIKAYE_CIZIM_MODELI, CIZIM_MODELLERI)}</select>
+      <p class="ince">Seçtiğin model önce denenir; hata verirse FLUX.2 modelleri yedek olarak kullanılır. Bir hikâye videosu ~15-20 çizim ister. Leonardo modelleri karakter referans resmi almaz (karakter her sahnede yazıyla tarif edilir) ve kotadan ne kadar yediği henüz ölçülmedi — önce tek videoda dene (✏️ → Ses ve çizim).</p>
       <h4 style="margin-top:12px">🔍 Çizim kalite kontrolü</h4>
       <p class="ince">Her çizime ucuz yapay zekâ 1-10 puan verir (doğru hayvan/kişi mi, karakter referansla aynı mı, mozaik vitray mı,
         önceki sahnelerle aynı stil mi, yazı / dini sembol / bozuk anatomi var mı). Eşiğin altındaysa sorunu söyleyerek yeniden çizdirir, en iyi puanlıyı kullanır.</p>
@@ -1726,7 +1735,7 @@ async function ayarlar() {
       ...(() => { bicim._oku(); const r = {HIKAYE_OGRENME: $("#hOgrenme").value};
         for (const [tur, [ayar, acikAd]] of Object.entries(BICIMLER)) { r[ayar] = bicim[tur].sozluk; r[acikAd] = bicim[tur].acik; }
         return r; })(),
-      HIKAYE_SES_ID: $("#hSesId").value.trim(), HIKAYE_SES_DUYGU: $("#hSesDuygu").value === "" ? null : +$("#hSesDuygu").value, ANIMASYON_BILGI_ETIKETI: $("#animEtiket").checked, CLOUDFLARE_HESAP: $("#cfHesap").value.trim(), CLOUDFLARE_HESAP_2: $("#cfHesap2").value.trim(), CLOUDFLARE_AKTIF: $("#cfAktif").value === "sirayla" ? "sirayla" : +$("#cfAktif").value, TIKTOK_MOD: $("#ttMod").value, TIKTOK_CLIENT_KEY: $("#ttKey").value.trim(), UYGUNLUK_KONTROLU: $("#uygunluk").value,
+      HIKAYE_SES_ID: $("#hSesId").value.trim(), HIKAYE_SES_MODEL: $("#hSesModel").value, HIKAYE_SES_DUYGU: $("#hSesDuygu").value === "" ? null : +$("#hSesDuygu").value, ANIMASYON_BILGI_ETIKETI: $("#animEtiket").checked, CLOUDFLARE_HESAP: $("#cfHesap").value.trim(), CLOUDFLARE_HESAP_2: $("#cfHesap2").value.trim(), CLOUDFLARE_AKTIF: $("#cfAktif").value === "sirayla" ? "sirayla" : +$("#cfAktif").value, TIKTOK_MOD: $("#ttMod").value, TIKTOK_CLIENT_KEY: $("#ttKey").value.trim(), UYGUNLUK_KONTROLU: $("#uygunluk").value,
       OZEL_KONULAR: $("#ozelKonular").value.split("\n").map(x => x.trim()).filter(Boolean),
       MALIYET_PROFILI: $("#profil").value, BILGI_DOGRULAMA: ($("[data-gorev='dogrulama']") || {}).value !== "kapali", OTOMATIK_ONAY: $("#onayModu").value !== "elle",
       ONAY_MODU: $("#onayModu").value,
