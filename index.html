@@ -525,7 +525,8 @@ function siradakiAlan() {
       konu = plan ? `<i>⏳ senin konun eklenecek: ${esc(plan.planla[0].konu)}</i>` : `<span class="alt">Konu henüz seçilmedi — ${secim ? zamanKisa(secim) : "sıradaki çalışmada"} sistem seçecek</span>`;
       uretim = `${zamanKisa(ilkCalisma(z, URETIM_PENCERE) || z)}`;
       yukleme = "üretimden hemen sonra";
-      dugme = `<button data-konu-degis="" data-zaman="${z.toISOString()}">✏️ Bu saate video planla</button>`;
+      dugme = `<button data-konu-degis="" data-zaman="${z.toISOString()}">✏️ Bu saate video planla</button>
+        <button data-kendi-koy="${z.toISOString()}">📤 Bu saate kendi videomu koy</button>`;
     } else {
       const bk = bekleyenKonu(v.id);
       const hk = v.tur === "hikaye" ? [v.seri || v.seri_secim ? "📺 " + (v.seri || v.seri_secim) : "",
@@ -643,7 +644,7 @@ function konuModal(id, zamanIso) {
   modalAc(`<h3>✏️ ${v ? "Videoyu düzenle" : "Bu saate video planla"}</h3>
     <p class="alt">📺 ${zamanKisa(z)} yayını · henüz üretilmedi, hepsini değiştirebilirsin</p>
     <label>Konu (ne anlatsın? ne kadar ayrıntı verirsen o kadar iyi)</label>
-    <textarea id="kKonu" style="min-height:80px">${v ? esc(v.konu) : ""}</textarea>
+    <textarea id="kKonu" style="min-height:80px" placeholder="${hikayeKanali() && !v ? "Boş bırakırsan sistem normal bir gün gibi hikâyeyi kendisi seçer" : ""}">${v ? esc(v.konu) : ""}</textarea>
     <div class="satir"><div><label>Video süresi</label><select id="kSure">${sureSecenek(v ? (v.hedef_sure || gunlukSureAl()) : gunlukSureAl())}</select></div>
       <div><label>Yayın tarihi ve saati</label><input type="datetime-local" id="kZaman" value="${zamanDegeri}"></div></div>
     ${gorunumSecim("kGorunum", v && v.gorunum)}${kalipSecim("kKalip", v && v.kalip, v)}${hikayeOzelAlan("k", v)}
@@ -666,7 +667,8 @@ function konuModal(id, zamanIso) {
   $("#kZaman").onchange = bilgiYaz; bilgiYaz();
   $("#kGonder").onclick = async () => {
     const konu = $("#kKonu").value.trim();
-    if (konu.length < 5) return bildir("Konuyu biraz daha açık yaz.");
+    const bosOlur = hikayeKanali() && !v && !konu && !$("#kSenaryo").value.trim();   // boş konu = sistem seçer
+    if (!bosOlur && konu.length < 5) return bildir("Konuyu biraz daha açık yaz.");
     const zSecilen = $("#kZaman").value;
     if (!zSecilen) return bildir("Yayın saatini seç.");
     if (new Date(zSecilen + ":00+03:00") < new Date(Date.now() + 20 * 60e3)) return bildir("En az 20 dk sonrası bir saat seç.", 5000);
@@ -684,7 +686,7 @@ function konuModal(id, zamanIso) {
         if (zaman !== zamanDegeri.replace("T", " ")) istek.yayinlanma = zaman;
         await kuyrugaEkle("onay.json", {duzenle: [istek]}, `video düzenle ${v.id}`);
       } else if (yakinMi()) {
-        await kuyrugaEkle("yeniden.json", {mod: "yeni", ...ortak, yayinlanma: zaman}, `yeni video: ${konu.slice(0, 40)}`);
+        await kuyrugaEkle("yeniden.json", {mod: "yeni", ...ortak, yayinlanma: zaman}, `yeni video: ${konu.slice(0, 40) || "sistem seçer"}`);
       } else {
         await kuyrugaEkle("onay.json", {planla: [{...ortak, yayinlanma: zaman}]}, `video planla ${zaman}`);
       }
@@ -722,7 +724,7 @@ async function videolar() {
       ${[["sirada", "⏭️ Sıradakiler"], ["yayinda", "✅ Yayınlananlar"], ["hepsi", "🗂️ Haftalara göre"]].map(([k, ad]) =>
         `<button data-filtre="${k}" class="${VIDEO_FILTRE === k ? "aktif ana" : ""}">${ad}</button>`).join("")}
       <button id="yenile">↻</button><button id="uretBaslat">▶️ Üretimi başlat</button>
-      <button id="yeniVideo" class="ana">⚡ Yeni video yaptır</button></nav>`;
+      <button id="yeniVideo" class="ana">⚡ Yeni video yaptır</button><button id="kendiKoy">📤 Kendi videomu koy</button></nav>`;
   if (hikayeKanali()) html += kotaKarti(kota, maliyet);
   html += siradakiAlan();
   const yeniBekleyen = BEKLEYEN.filter(i => i.mod === "yeni");
@@ -766,6 +768,8 @@ async function videolar() {
   });
   document.querySelectorAll("[data-islem]").forEach(b => b.onclick = () => videoIslem(b.dataset.islem, b.dataset.id, b));
   document.querySelectorAll("[data-konu-degis]").forEach(b => b.onclick = () => konuModal(b.dataset.konuDegis, b.dataset.zaman));
+  document.querySelectorAll("[data-kendi-koy]").forEach(b => b.onclick = () => kendiVideoKoyModal(b.dataset.kendiKoy));
+  if ($("#kendiKoy")) $("#kendiKoy").onclick = () => kendiVideoKoyModal("");
   document.querySelectorAll("[data-baska]").forEach(b => b.onclick = async () => {
     const id = b.dataset.baska, uretildi = !!b.dataset.uretildi;
     const soru = uretildi
@@ -872,7 +876,7 @@ function yeniVideoModal() {
     <p class="alt">İstediğin konuda video hemen üretilir (~5-10 dk) ve seçtiğin zamanda YouTube'da yayınlanır.
       Senaryo, bilgi doğrulama, ses, görüntü, başlık her zamanki gibi otomatik.</p>
     <label>Konu (ne anlatsın? ne kadar ayrıntı verirsen o kadar iyi)</label>
-    <textarea id="yKonu" style="min-height:80px" placeholder="${hikayeKanali() ? "ör. Nasreddin Hoca – Ye kürküm ye" : "ör. Göbeklitepe neden Stonehenge'den 6000 yıl eski ve kim yaptı?"}"></textarea>
+    <textarea id="yKonu" style="min-height:80px" placeholder="${hikayeKanali() ? "Boş bırakırsan sistem normal bir gün gibi hikâyeyi kendisi seçer (ya da yaz: ör. Kadı'nın mührü)" : "ör. Göbeklitepe neden Stonehenge'den 6000 yıl eski ve kim yaptı?"}"></textarea>
     <label>Video süresi</label>
     <select id="ySure">${sureSecenek(gunlukSureAl())}</select>${SURE_NOTU}
     ${gorunumSecim("yGorunum", "")}${kalipSecim("yKalip", "")}${hikayeOzelAlan("y", null)}
@@ -897,7 +901,8 @@ function yeniVideoModal() {
   $("#yZamanTur").onchange = e => $("#ySaatKutu").style.display = e.target.value === "saat" ? "" : "none";
   $("#yGonder").onclick = async () => {
     const konu = $("#yKonu").value.trim();
-    if (konu.length < 5) return bildir("Konuyu biraz daha açık yaz.");
+    const bosOlur = hikayeKanali() && !konu && !$("#ySenaryo").value.trim();   // boş konu = sistem seçer (normal gün gibi)
+    if (!bosOlur && konu.length < 5) return bildir("Konuyu biraz daha açık yaz.");
     const istek = {mod: "yeni", konu, sure: +$("#ySure").value, baslik: $("#yBaslik").value.trim(),
                    cumleler: $("#ySenaryo").value.split("\n").map(x => x.trim()).filter(Boolean),
                    once_izle: $("#yOnceIzle").checked, gorunum: gorunumDeger("yGorunum"),
@@ -911,7 +916,7 @@ function yeniVideoModal() {
       istek.yayinlanma = z.replace("T", " ");
     }
     $("#yGonder").disabled = true;
-    try { await kuyrugaEkle("yeniden.json", istek, `yeni video: ${konu.slice(0, 40)}`); modalKapat();
+    try { await kuyrugaEkle("yeniden.json", istek, `yeni video: ${konu.slice(0, 40) || "sistem seçer"}`); modalKapat();
           bildir("⚡ Üretim başladı. ~5-10 dk sonra Videolar'da görünür.", 6000); videolar(); }
     catch (e) { bildir("❌ " + e.message, 6000); $("#yGonder").disabled = false; }
   };
@@ -1101,6 +1106,70 @@ function duzenleModal(v) {
     try { await kuyrugaEkle("yeniden.json", veri, `yeniden üret ${v.id}`); modalKapat();
           bildir("🔁 Yeniden üretim başladı. 3-5 dakika sonra 'Yenile'.", 5000); }
     catch (e) { bildir("❌ " + e.message, 6000); $("#dGonder").disabled = false; }
+  };
+}
+
+// 📤 Boş bir yayın saatine kendi hazırladığın videoyu koy (2 Aralık 2026): dosya Release'e gider, sistem
+// o saatte senin başlık / açıklama / etiketlerinle YouTube'a yükler. Senaryo, ses, çizim üretilmez.
+function kendiVideoKoyModal(zamanIso) {
+  const z = zamanIso ? new Date(zamanIso) : new Date(Date.now() + 3 * 3600e3);
+  const zamanDegeri = trSaat(z).toISOString().slice(0, 16);
+  modalAc(`<h3>📤 Kendi videomu koy</h3>
+    <p class="alt">Kendi yaptığın videoyu seçtiğin saatte sistem YouTube'a yükler. Başlık, açıklama ve etiketler aynen senin yazdığın gibi gider.</p>
+    <div class="uyari">Dikey (9:16) MP4 olmalı; 3 dakikadan kısa olursa Shorts sayılır. Yükleme bitene kadar bu pencereyi kapatma.</div>
+    <label>Video dosyası</label><input type="file" id="kvDosya" accept="video/mp4,video/*">
+    <label>Yayın tarihi ve saati (Türkiye saati)</label><input type="datetime-local" id="kvZaman" value="${zamanDegeri}">
+    <label>YouTube başlığı</label><input id="kvBaslik" maxlength="95" placeholder="ör. Kadı'nın Kilitli Sandığı 🔒">
+    <label>Açıklama</label><textarea id="kvAciklama" style="min-height:100px" placeholder="Hashtag'leri de buraya yazabilirsin: #hikaye #ibret"></textarea>
+    <label>Etiketler <span class="ince">(virgülle ayır, isteğe bağlı)</span></label><input id="kvEtiket" placeholder="ibret hikayeleri, kıssadan hisse">
+    <div class="yukleme" id="kvIlerleme" style="display:block"><i></i></div>
+    <p class="ince">Yükleme, yayından en fazla ${+vAyar("YUKLEME_ONCEDEN_SAAT") || 6} saat önce olur; o zamana kadar bu saat panelde "yüklenecek" görünür.</p>
+    <div class="butonlar"><button onclick="modalKapat()">Vazgeç</button><button class="ana" id="kvGonder">📤 Yükle ve planla</button></div>`);
+  $("#kvGonder").onclick = async () => {
+    const dosya = $("#kvDosya").files[0], baslik = $("#kvBaslik").value.trim(), zs = $("#kvZaman").value;
+    if (!dosya) return bildir("Önce bir video seç.");
+    if (baslik.length < 3) return bildir("Başlık yaz.");
+    if (!zs) return bildir("Yayın saatini seç.");
+    const zaman = zs.replace("T", " ");
+    if (PLAN.some(x => x.yayinlanma === zaman && x.durum !== "reddedildi"))
+      if (!confirm("Bu saatte zaten bir video var. Yine de bu saate koyayım mı?")) return;
+    // Kimlik = yayın zamanı (YYYYMMDD_HHMM); doluysa bir dakika kaydır
+    let t = new Date(zs + ":00Z"), id;
+    for (let i = 0; i < 30; i++) {
+      id = t.toISOString().slice(0, 16).replace(/[-:]/g, "").replace("T", "_");
+      if (!PLAN.some(x => x.id === id)) break;
+      t = new Date(t.getTime() + 60e3);
+    }
+    const gun = new Date(zs.slice(0, 10) + "T00:00:00Z"), pzt = new Date(gun.getTime() - ((gun.getUTCDay() + 6) % 7) * 864e5);
+    const etiket = "hafta-" + pzt.toISOString().slice(0, 10);
+    $("#kvGonder").disabled = true;
+    try {
+      let rel = await releaseAl(etiket);
+      if (!rel) {
+        const r = await gh(`/repos/${DEPO}/releases`, {method: "POST", body: JSON.stringify(
+          {tag_name: etiket, name: `Hafta ${pzt.toISOString().slice(0, 10)}`, body: "Haftanın videoları", prerelease: true, target_commitish: "main"})});
+        if (r.status >= 300) throw new Error("Release açılamadı: " + r.status);
+        rel = await r.json(); RELEASES[etiket] = rel;
+      }
+      const geciciAd = `${id}.yeni-${Date.now()}.mp4`;
+      const yuklenen = await new Promise((tamam, hata) => {
+        const x = new XMLHttpRequest();
+        x.open("POST", `https://uploads.github.com/repos/${DEPO}/releases/${rel.id}/assets?name=${encodeURIComponent(geciciAd)}`);
+        x.setRequestHeader("Authorization", "Bearer " + TOKEN);
+        x.setRequestHeader("Content-Type", dosya.type || "video/mp4");
+        x.upload.onprogress = e => { if (e.lengthComputable) $("#kvIlerleme i").style.width = (100 * e.loaded / e.total) + "%"; };
+        x.onload = () => x.status < 300 ? tamam(JSON.parse(x.responseText)) : hata(new Error("Yükleme hatası " + x.status + ": " + x.responseText.slice(0, 150)));
+        x.onerror = () => hata(new Error("Ağ hatası (tarayıcı yüklemeyi engellemiş olabilir)."));
+        x.send(dosya);
+      });
+      const eski = (rel.assets || []).find(a => a.name === `${id}.mp4`);
+      if (eski) await gh(`/repos/${DEPO}/releases/assets/${eski.id}`, {method: "DELETE"});
+      await gh(`/repos/${DEPO}/releases/assets/${yuklenen.id}`, {method: "PATCH", body: JSON.stringify({name: `${id}.mp4`})});
+      delete RELEASES[etiket];
+      await kuyrugaEkle("onay.json", {kendi_video: [{id, yayinlanma: zaman, baslik, aciklama: $("#kvAciklama").value.trim(),
+                                                     etiketler: $("#kvEtiket").value.trim(), release: etiket}]}, `kendi video ${id}`);
+      modalKapat(); bildir("✅ Videon yüklendi ve " + zamanKisa(new Date(zs + ":00+03:00")) + " yayınına kondu. Birkaç dakika içinde listede görünür.", 7000); videolar();
+    } catch (e) { bildir("❌ " + e.message, 7000); $("#kvGonder").disabled = false; }
   };
 }
 
