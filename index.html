@@ -529,7 +529,7 @@ function siradakiAlan() {
         <button data-kendi-koy="${z.toISOString()}">📤 Bu saate kendi videomu koy</button>`;
     } else {
       const bk = bekleyenKonu(v.id);
-      const hk = v.tur === "hikaye" ? [v.seri || v.seri_secim ? "📺 " + (v.seri || v.seri_secim) : "",
+      const hk = v.tur === "hikaye" ? [v.sir ? "🔑 sır yapısı" : "", v.seri || v.seri_secim ? "📺 " + (v.seri || v.seri_secim) : "",
         v.kalip ? "🧩 " + bicimAdi("kalip", v.kalip) : "🧩 kalıp: sistem seçecek", v.ton ? "🎭 " + bicimAdi("ton", v.ton) : "",
         v.kapanis ? "🎬 " + bicimAdi("kapanis", v.kapanis) : "", `⏱️ ${v.hedef_sure || vAyar("HIKAYE_SURE") || 35} sn`,
         v.ses_id ? "🎙️ özel ses" : "", v.ses_model ? "🎙️ " + (v.ses_model === "en_yeni" ? "yeni ses modeli" : v.ses_model) : "", v.cizim_modeli ? "🖌️ " + ((CIZIM_MODELLERI.find(x => x[0] === v.cizim_modeli) || [, v.cizim_modeli])[1].split(" — ")[0]) : "", v.cizim_stili ? "🪟 özel stil" : "", v.video_notu ? "📝 özel talimat" : ""].filter(Boolean).join(" · ") : "";
@@ -575,7 +575,7 @@ const SERI_BILIM = ["Bilim Hâlâ Açıklayamıyor", "Evrenin Sırları", "Bunu 
   "Beynin Gizli Hayatı", "Geleceğin Bilimi"];
 // 📖 ayarlar.py HIKAYE_SERILERI ile aynı adlar
 const SERI_HIKAYE = ["Nasreddin Hoca'dan", "Mesnevi'den", "Kelile ve Dimne'den", "Ezop'tan", "Dünyadan Hikâyeler",
-  "Anadolu'dan Hikâyeler", "Tarihten İbretler", "Halktan İbret Hikâyeleri"];
+  "Anadolu'dan Hikâyeler", "Tarihten İbretler", "Halktan İbret Hikâyeleri", "Zekice Hükümler", "Güldüler, Haklı Çıktı"];
 const hikayeKanali = () => vAyar("KANAL_TURU") === "hikaye";
 const SERI_ADLARI_AL = () => hikayeKanali() ? SERI_HIKAYE : SERI_BILIM;
 const TON_ADLARI = {huzunlu: "😢 Hüzünlü", bilge: "🦉 Bilge / sakin", gerilimli: "⚡ Gerilimli", komik: "😄 Tatlı mizahlı", umut: "🌅 Umut veren"};
