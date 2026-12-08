@@ -673,8 +673,11 @@ function konuModal(id, zamanIso) {
     if (!zSecilen) return bildir("Yayın saatini seç.");
     if (new Date(zSecilen + ":00+03:00") < new Date(Date.now() + 20 * 60e3)) return bildir("En az 20 dk sonrası bir saat seç.", 5000);
     const zaman = zSecilen.replace("T", " ");
-    if (zaman !== zamanDegeri.replace("T", " ") && PLAN.some(x => x.yayinlanma === zaman && x.durum !== "reddedildi" && (!v || x.id !== v.id)))
+    let yineDe = false;
+    if (zaman !== zamanDegeri.replace("T", " ") && PLAN.some(x => x.yayinlanma === zaman && x.durum !== "reddedildi" && (!v || x.id !== v.id))) {
       if (!confirm("Bu saatte zaten bir video var. Yine de bu saate koyayım mı?")) return;
+      yineDe = true;
+    }
     const ortak = {konu, sure: +$("#kSure").value, gorunum: gorunumDeger("kGorunum"), once_izle: $("#kOnceIzle").checked,
                    seri_secim: $("#kSeri").value, ...bicimDegerleri("kKalip"), ...hikayeOzelDeger("k"), video_notu: $("#kNot").value.trim(), baslik: $("#kBaslik").value.trim(),
                    cumleler: $("#kSenaryo").value.split("\n").map(x => x.trim()).filter(Boolean)};
@@ -688,7 +691,7 @@ function konuModal(id, zamanIso) {
       } else if (yakinMi()) {
         await kuyrugaEkle("yeniden.json", {mod: "yeni", ...ortak, yayinlanma: zaman}, `yeni video: ${konu.slice(0, 40) || "sistem seçer"}`);
       } else {
-        await kuyrugaEkle("onay.json", {planla: [{...ortak, yayinlanma: zaman}]}, `video planla ${zaman}`);
+        await kuyrugaEkle("onay.json", {planla: [{...ortak, yayinlanma: zaman, ...(yineDe ? {yine_de: true} : {})}]}, `video planla ${zaman}`);
       }
       modalKapat(); bildir("✅ Kaydedildi. Birkaç dakika içinde listede görünür (↻ ile yenile).", 5000); videolar();
     } catch (e) { bildir("❌ " + e.message, 6000); $("#kGonder").disabled = false; }
@@ -933,7 +936,7 @@ const gorunumSecim = (id, secili) => {
 const gorunumDeger = id => $("#" + id) && $("#" + id).checked ? "animasyon" : "normal";
 
 // Video süresi seçenekleri (Shorts en fazla 3 dakika). 30 = normal kısa video.
-const SURELER = [[30, "30 sn — kısa (her zamanki)"], [45, "45 sn"], [60, "1 dakika"], [90, "1,5 dakika"],
+const SURELER = [[30, "30 sn — kısa (her zamanki)"], [35, "35 sn (hikâye kanalının normali)"], [45, "45 sn"], [60, "1 dakika"], [90, "1,5 dakika"],
                  [120, "2 dakika"], [150, "2,5 dakika"], [180, "3 dakika (Shorts'un en fazlası)"]];
 const sureSecenek = secili => SURELER.map(([d, y]) => `<option value="${d}" ${+d === +(secili || 30) ? "selected" : ""}>${y}</option>`).join("");
 const SURE_NOTU = `<p class="ince">Uzun videoda daha çok cümle ve sahne olur: üretim biraz daha uzun sürer, maliyet süreyle artar
@@ -1898,7 +1901,8 @@ function hikayePerformansi(perf, plan) {
     En az 3 video olunca sistem bu tabloya göre seçim yapmaya başlar.</p></div>` : "";
   const grup = (alan, ad) => {
     const g = {}; satir.forEach(r => { if (r[alan]) (g[r[alan]] = g[r[alan]] || []).push(r); });
-    const l = Object.entries(g).map(([k, rs]) => [k, rs.length, rs.reduce((t, r) => t + r.izl, 0) / rs.length,
+    const ortanca = a => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; };
+    const l = Object.entries(g).map(([k, rs]) => [k, rs.length, ortanca(rs.map(r => r.izl)),
       rs.filter(r => r.yuzde).reduce((t, r) => t + r.yuzde, 0) / Math.max(1, rs.filter(r => r.yuzde).length), rs.reduce((t, r) => t + r.pay, 0) / rs.length])
       .sort((a, b) => b[2] - a[2]);
     if (!l.length) return "";
@@ -1909,7 +1913,7 @@ function hikayePerformansi(perf, plan) {
       <div class="cubuk"><i style="width:${100 * izl / enIyi}%"></i></div></div>`).join("");
   };
   return `<div class="kart"><h3>📖 Hikâye performansı</h3>
-    <p class="ince">${satir.length} hikâye videosu · izlenme 7 günlük karşılığa çevrildi · % = videonun ortalama ne kadarı izlendi.
+    <p class="ince">${satir.length} hikâye videosu · izlenme 7 günlük karşılığa çevrilmiş ORTANCA (tek viral video tabloyu yanıltmasın) · % = videonun ortalama ne kadarı izlendi.
       ${satir.length < 3 ? "En az 3 video olunca sistem seçimlerde bu tabloyu kullanır." : `Sistem seçimlerde bunu kullanıyor (${{dengeli: "dengeli", agresif: "agresif", kapali: "kapalı"}[vAyar("HIKAYE_OGRENME")] || "dengeli"}).`}</p>
     ${grup("kalip", "🧩 Anlatım kalıbı")}${grup("ton", "🎭 Ton")}${grup("kapanis", "🎬 Kapanış")}${grup("seri", "📺 Seri")}</div>`;
 }
@@ -1981,7 +1985,7 @@ async function istatistik() {
       ${st.deneme ? `<p class="alt">🧪 Bu hafta denenecek: ${esc(st.deneme)}</p>` : ""}
       ${st.tikanma && st.tikanma.son && st.tikanma.onceki && st.tikanma.onceki.video ? `<p class="alt">${st.tikanma.var ? "⚠️ <b>Tıkanma:</b>" : "📈"} son 2 hafta ortanca ~${Math.round(st.tikanma.son.izlenme || 0)} izlenme (${st.tikanma.son.video} video) · önceki 2 hafta ~${Math.round(st.tikanma.onceki.izlenme || 0)} (${st.tikanma.onceki.video} video)</p>` : ""}
       ${st.deneme_haftasi && st.deneme_haftasi.bitis >= new Date().toISOString().slice(0, 10) ? `<p class="alt">🧪 <b>Deneme haftası</b> (${esc(st.deneme_haftasi.baslangic)} → ${esc(st.deneme_haftasi.bitis)}): bu hafta 1 video bilerek farklı üretilir (az denenmiş kalıp/ton/kapanış${st.deneme_haftasi.fikir ? " + " + esc(st.deneme_haftasi.fikir) : ""}).</p>` : ""}
-      ${(st.uygulanan_arsiv || []).length ? `<b>📒 Uygulanan önerilerin karnesi</b><ul class="alt">${st.uygulanan_arsiv.slice().reverse().map(o => `<li>${{iyi: "🟢", kotu: "🔴", notr: "⚪", bekliyor: "⏳", belirsiz: "❔"}[o.sonuc] || "⏳"} <b>${esc(ONERI_ADLARI[o.alan] || o.alan)}</b> (${esc(o.zaman)}): ${o.sonuc === "bekliyor" ? "ölçmek için yeterli video yok" : o.sonuc === "belirsiz" ? "öncesinde yeterli video yok" : `önce ~${Math.round((o.once || {}).izlenme || 0)} → sonra ~${Math.round((o.sonra || {}).izlenme || 0)} izlenme`}${o.karisik ? " · aynı dönemde başka değişiklik de var" : ""}</li>`).join("")}</ul>` : ""}
+      ${(st.uygulanan_arsiv || []).length ? `<b>📒 Uygulanan önerilerin karnesi</b><ul class="alt">${st.uygulanan_arsiv.slice().reverse().map(o => `<li>${{iyi: "🟢", kotu: "🔴", notr: "⚪", bekliyor: "⏳", belirsiz: "❔"}[o.sonuc] || "⏳"} <b>${esc(ONERI_ADLARI[o.alan] || o.alan)}</b> (${esc(o.zaman)}): ${o.sonuc === "bekliyor" ? "ölçmek için yeterli video yok" : o.sonuc === "belirsiz" ? "öncesinde yeterli video yok" : `önce ~${Math.round((o.once || {}).izlenme || 0)} → sonra ~${Math.round((o.sonra || {}).izlenme || 0)} izlenme`}${o.karisik ? " · aynı dönemde başka değişiklik de var (bu yüzden geri alma önerilmez)" : ""}</li>`).join("")}</ul>` : ""}
       ${(st.gecmis || []).length > 1 ? `<details><summary class="alt">Önceki haftalar</summary><ul class="alt">${(st.gecmis || []).slice(0, -1).reverse().map(h => `<li><b>${esc(h.tarih)}</b>: ${esc(h.ozet)}</li>`).join("")}</ul></details>` : ""}
     </div>` : `<div class="kart"><h3>🧠 Sistemin öğrendikleri</h3><p class="alt">İlk analiz yeterli veri birikince (en az 6 video) Perşembe üretiminde yapılır.</p></div>`;
   if (perf && (perf.videolar || []).length) {
@@ -2224,8 +2228,11 @@ async function tiktokIzin() {
     const a = (await dosyaOku("ayarlar.json", {})) || {};
     const key = (a.TIKTOK_CLIENT_KEY || "").trim();
     if (!key) return bildir("Önce client key'i yaz ve 💾 Kaydet.", 6000);
+    // 8 Aralık 2026: state güvenli rastgele üretilir ve saklanır; dönüşte eşleşmezse izin reddedilir (CSRF koruması)
+    const state = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
+    try { localStorage.setItem("ytb_tiktok_state", state); } catch (e) { return bildir("❌ Tarayıcı kayıt izni yok, TikTok izni başlatılamadı.", 6000); }
     const q = new URLSearchParams({client_key: key, scope: "user.info.basic,video.upload,video.publish",
-      response_type: "code", redirect_uri: a.TIKTOK_DONUS || TIKTOK_DONUS_VARSAYILAN, state: Math.random().toString(36).slice(2)});
+      response_type: "code", redirect_uri: a.TIKTOK_DONUS || TIKTOK_DONUS_VARSAYILAN, state});
     location.href = "https://www.tiktok.com/v2/auth/authorize/?" + q.toString();
   } catch (e) { bildir("❌ " + e.message, 6000); }
 }
@@ -2238,7 +2245,13 @@ async function tiktokDonusIsle() {
   if (!h.startsWith("#tiktok_donus=")) return;
   const adres = decodeURIComponent(h.slice("#tiktok_donus=".length));
   history.replaceState(null, "", location.pathname);
+  let bekleyen = "";
+  try { bekleyen = localStorage.getItem("ytb_tiktok_state") || ""; localStorage.removeItem("ytb_tiktok_state"); } catch (e) {}
   if (/[?&]error=/.test(adres)) return bildir("❌ TikTok izni verilmedi.", 8000);
+  let gelen = "";
+  try { gelen = new URL(adres).searchParams.get("state") || ""; } catch (e) {}
+  if (!bekleyen || gelen !== bekleyen)
+    return bildir("❌ Bu TikTok dönüşü bu panelden başlatılmamış görünüyor (güvenlik kodu uymadı). İzni panelden yeniden başlat.", 10000);
   try { await tetikle("tiktok.json", {donus_adresi: adres}, "TikTok izni"); bildir("✅ TikTok izni gönderildi, 1-2 dk içinde kaydedilir.", 8000); }
   catch (e) { bildir("❌ TikTok izni gönderilemedi: " + e.message, 8000); }
 }
