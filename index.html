@@ -116,7 +116,8 @@ const VARSAYILAN_AYARLAR = {
     bilge: "Bilge ve sakin: dingin, düşündüren, ağır ağır akan anlatım",
     gerilimli: "Gerilimli: merak ve tedirginlik büyür, dönüm anında nefes kesilir",
     komik: "Tatlı mizahlı: hafif gülümseten durumlar ama sonunda ciddi bir ders",
-    umut: "Umut veren: zorluktan aydınlığa, sıcak ve içi ısıtan bir son"},
+    umut: "Umut veren: zorluktan aydınlığa, sıcak ve içi ısıtan bir son",
+    urpertici: "Ürpertici: karanlık, sessiz, tekinsiz; yavaşça daralan korku, yarım görülen şeyler, sonda soğuk bir ürperti (vahşet yok)"},
   HIKAYE_KAPANISLARI: {hikmet: "Tek cümlelik hikmet: dersi kısa, akılda kalan bir söz gibi söyle",
     izleyiciye: "İzleyiciye dön: 'Sen de…' diye başlayan, dersi izleyicinin hayatına bağlayan tek cümle",
     soru: "Düşündüren soru: izleyiciye kendi hayatını sorgulatan kısa bir soruyla bitir",
@@ -575,10 +576,10 @@ const SERI_BILIM = ["Bilim Hâlâ Açıklayamıyor", "Evrenin Sırları", "Bunu 
   "Beynin Gizli Hayatı", "Geleceğin Bilimi"];
 // 📖 ayarlar.py HIKAYE_SERILERI ile aynı adlar
 const SERI_HIKAYE = ["Nasreddin Hoca'dan", "Mesnevi'den", "Kelile ve Dimne'den", "Ezop'tan", "Dünyadan Hikâyeler",
-  "Anadolu'dan Hikâyeler", "Tarihten İbretler", "Halktan İbret Hikâyeleri", "Zekice Hükümler", "Güldüler, Haklı Çıktı", "Deyimlerin Hikâyesi", "Eski Zamanların Sırları", "Ters Tepen Akıllar"];
+  "Anadolu'dan Hikâyeler", "Tarihten İbretler", "Halktan İbret Hikâyeleri", "Zekice Hükümler", "Güldüler, Haklı Çıktı", "Deyimlerin Hikâyesi", "Eski Zamanların Sırları", "Ters Tepen Akıllar", "Tekinsiz Hikâyeler"];
 const hikayeKanali = () => vAyar("KANAL_TURU") === "hikaye";
 const SERI_ADLARI_AL = () => hikayeKanali() ? SERI_HIKAYE : SERI_BILIM;
-const TON_ADLARI = {huzunlu: "😢 Hüzünlü", bilge: "🦉 Bilge / sakin", gerilimli: "⚡ Gerilimli", komik: "😄 Tatlı mizahlı", umut: "🌅 Umut veren"};
+const TON_ADLARI = {huzunlu: "😢 Hüzünlü", bilge: "🦉 Bilge / sakin", gerilimli: "⚡ Gerilimli", komik: "😄 Tatlı mizahlı", umut: "🌅 Umut veren", urpertici: "🕯️ Ürpertici"};
 const KAPANIS_ADLARI = {hikmet: "Tek cümle hikmet", izleyiciye: "İzleyiciye dön (\"Sen de…\")", soru: "Düşündüren soru",
   ters_kose: "Ters köşe son", sessiz: "Sessiz bitiş", atasozu: "Atasözü / vecize"};
 // 📖 Anlatım biçimi grupları: [ayar adı, açık listesi, ad sözlüğü, başlık]
