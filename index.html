@@ -533,7 +533,7 @@ function siradakiAlan() {
       const hk = v.tur === "hikaye" ? [v.sir ? "🔑 sır yapısı" : "", v.anket && v.anket.length > 1 ? "🗳️ anket: " + v.anket.map(x => x.ad).join(" / ") : "", v.seri || v.seri_secim ? "📺 " + (v.seri || v.seri_secim) : "",
         v.kalip ? "🧩 " + bicimAdi("kalip", v.kalip) : "🧩 kalıp: sistem seçecek", v.ton ? "🎭 " + bicimAdi("ton", v.ton) : "",
         v.kapanis ? "🎬 " + bicimAdi("kapanis", v.kapanis) : "", `⏱️ ${v.hedef_sure || vAyar("HIKAYE_SURE") || 35} sn`,
-        v.ses_id ? "🎙️ özel ses" : "", v.ses_model ? "🎙️ " + (v.ses_model === "en_yeni" ? "yeni ses modeli" : v.ses_model) : "", v.cizim_modeli ? "🖌️ " + ((CIZIM_MODELLERI.find(x => x[0] === v.cizim_modeli) || [, v.cizim_modeli])[1].split(" — ")[0]) : "", v.cizim_stili ? "🪟 özel stil" : "", v.video_notu ? "📝 özel talimat" : ""].filter(Boolean).join(" · ") : "";
+        v.ses_id ? "🎙️ özel ses" : "", v.ses_model ? "🎙️ " + (v.ses_model === "en_yeni" ? "yeni ses modeli" : v.ses_model) : "", v.cizim_modeli ? "🖌️ " + ((CIZIM_MODELLERI.find(x => x[0] === v.cizim_modeli) || [, v.cizim_modeli])[1].split(" — ")[0]) : "", v.cizim_stili ? "🪟 özel stil" : "", v.palet_secim ? "🎨 " + ((PALETLER.find(x => x[0] === v.palet_secim) || [, v.palet_secim])[1].split(" — ")[0]) : "", v.video_notu ? "📝 özel talimat" : ""].filter(Boolean).join(" · ") : "";
       konu = `<b>${v.gorunum === "animasyon" ? "🎬 " : ""}${esc(v.baslik || v.konu)}</b>${v.baslik && v.baslik !== v.konu ? `<div class="ince">Konu: ${esc(v.konu)}</div>` : ""}`
         + (hk ? `<div class="ince">${esc(hk)}</div>` : "")
         + (bk ? `<div class="ince">⏳ yeni konu işleniyor: ${esc(bk.duzenle.find(d => d.id === v.id).konu)}</div>` : "");
@@ -603,15 +603,19 @@ const kalipSecim = (id, deger, v) => !hikayeKanali() ? "" : `<div>${bicimSecim("
 const kalipDeger = id => $("#" + id) ? $("#" + id).value : undefined;
 const bicimDegerleri = id => $("#" + id) ? {kalip: $("#" + id).value, ton: $("#" + id + "Ton").value, kapanis: $("#" + id + "Kap").value} : {};
 // 📖 Bu videoya özel masalcı ses + çizim stili (boşsa Ayarlar'daki genel değer)
-const hikayeOzelAlan = (p, v) => !hikayeKanali() ? "" : `<details ${v && (v.ses_id || v.cizim_stili || v.ses_model || v.cizim_modeli) ? "open" : ""}><summary class="alt">🎙️ Ses ve 🪟 çizim (sadece bu video)</summary>
+const hikayeOzelAlan = (p, v) => !hikayeKanali() ? "" : `<details ${v && (v.ses_id || v.cizim_stili || v.ses_model || v.cizim_modeli || v.palet_secim) ? "open" : ""}><summary class="alt">🎙️ Ses ve 🪟 çizim (sadece bu video)</summary>
   <label>Masalcı ses kimliği (Voice ID) <span class="ince">(boşsa Ayarlar'daki ses)</span></label>
   <input id="${p}SesId" placeholder="${esc(vAyar("HIKAYE_SES_ID") || "DpEiQMnL9WxMsymCsjPY")}" value="${esc((v && v.ses_id) || "")}">
   <label>Ses modeli</label><select id="${p}SesModel"><option value="">Ayarlar'daki (${esc(vAyar("HIKAYE_SES_MODEL") === "en_yeni" ? "en yeni" : "eleven_v3")})</option>${SES_MODELLERI.filter(x => x[0]).map(([k, ad]) => `<option value="${k}" ${v && v.ses_model === k ? "selected" : ""}>${esc(ad)}</option>`).join("")}<option value="eleven_v3" ${v && v.ses_model === "eleven_v3" ? "selected" : ""}>eleven_v3 (onaylı)</option></select>
   <label>Çizim modeli</label><select id="${p}CizimModeli"><option value="">Ayarlar'daki</option>${CIZIM_MODELLERI.map(([k, ad]) => `<option value="${k}" ${v && v.cizim_modeli === k ? "selected" : ""}>${esc(ad)}</option>`).join("")}</select>
+  <label>🎨 Renk paleti</label><select id="${p}Palet">${PALETLER.map(([k, ad]) => `<option value="${k}" ${((v && v.palet_secim) || "") === k ? "selected" : ""}>${esc(ad)}</option>`).join("")}</select>
   <label>Çizim stili <span class="ince">(boşsa Ayarlar'daki stil; Türkçe yaz)</span></label>
   <textarea id="${p}CizimStili" style="min-height:60px" placeholder="ör. Osmanlı minyatürü gibi, altın varaklı">${esc((v && v.cizim_stili) || "")}</textarea></details>`;
 const hikayeOzelDeger = p => $("#" + p + "SesId") ? {ses_id: $("#" + p + "SesId").value.trim(), cizim_stili: $("#" + p + "CizimStili").value.trim(),
-  ses_model: $("#" + p + "SesModel").value, cizim_modeli: $("#" + p + "CizimModeli").value} : {};
+  ses_model: $("#" + p + "SesModel").value, cizim_modeli: $("#" + p + "CizimModeli").value, palet_secim: $("#" + p + "Palet").value} : {};
+const PALETLER = [["", "Otomatik — hikâyeye göre"], ["urperti", "🕯️ Ürpertici — gece laciverti, gri, mum ışığı"], ["gizem", "🔮 Gizemli — mor, gece mavisi, zümrüt"],
+  ["huzun", "🌧️ Hüzünlü — soluk mavi, lavanta, gümüş"], ["gerilim", "🔥 Gergin — koyu kırmızı, bordo, is karası"], ["umut", "🌅 Umutlu — altın, şafak turuncusu"],
+  ["sepya", "📜 Eski zaman — sepya, eski kâğıt, pirinç"], ["sicak", "🏺 Sıcak — toprak kahvesi, altın, bej"]];
 const SES_MODELLERI = [["", "eleven_v3 — onaylı masalcı sesi (şimdiki)"], ["en_yeni", "🆕 En yeni model (v4…) — denemek için; olmazsa v3"]];
 const CIZIM_MODELLERI = [["@cf/black-forest-labs/flux-2-klein-4b", "FLUX.2 klein 4B — ucuz, karakter referanslı · önerilen"],
         ["@cf/black-forest-labs/flux-2-klein-9b", "FLUX.2 klein 9B — daha detaylı, pahalı"],
