@@ -62,6 +62,7 @@ video{width:100%;max-height:70vh;border-radius:10px;margin-top:10px;background:#
 .ince{font-size:12px;color:var(--soluk)}
 a{color:var(--mavi)}
 .yukleme{height:6px;background:var(--kart2);border-radius:3px;overflow:hidden;margin-top:8px;display:none}.yukleme i{display:block;height:100%;width:0;background:var(--yesil)}
+  body.kars [data-kars-gizle] { display: none !important; }
 </style>
 </head>
 <body>
@@ -95,6 +96,7 @@ const SCOPES = ["https://www.googleapis.com/auth/youtube.upload",
                 "https://www.googleapis.com/auth/youtube.force-ssl"];  // youtube_yetki.py SCOPES ile aynı olmalı
 // ayarlar.py'deki varsayılanların aynısı (ayarlar.json yoksa bunlar gösterilir)
 const VARSAYILAN_AYARLAR = {
+  KARS_KALIP_ACIK: [],
   YAYINLANMA_SAATLERI: ["13:00", "20:00"], TREND_GUNLERI: [3, 4, 5, 6],
   KATEGORILER: ["bilimin açıklayamadığı gizemli olaylar", "uzay ve evrenin akıl almaz gerçekleri",
     "insan beyninin karanlık sırları", "tarihin gizli kalmış olayları",
@@ -147,8 +149,13 @@ const GOREVLER_HIKAYE = {
   detaylar: "Sahne tarifleri / başlık / açıklama", karakter_karti: "Karakter kartı (kendi senaryonda)",
   cizim_kontrol: "Çizim kontrolü (her sahneye bakar, bozuksa yeniden çizdirir)", ceviri: "Çizim stilini İngilizceye çevirme",
   strateji: "Haftalık öğrenme analizi"};
+// 📊 karşılaştırma kanalı (karsilastirma.py)
+const GOREVLER_KARS = {kars_konu: "Karşılaştırma konusu bulma", kars_icerik: "Rakamlar + cümleler + çizim tarifi",
+  dogrulama: "Rakam kontrolü (internet araması ister)", strateji: "Haftalık öğrenme analizi"};
 // Her işin ne yaptığı ve hangi modelin yeteceği — kısa, sade (kullanıcı isteği 15 Kasım 2026)
 const GOREV_ACIKLAMA = {
+  kars_konu: "Her gün 6 konu adayı bulup puanlar, en ilgincini seçer; eskileri tekrarlamaz. Orta model yeter.",
+  kars_icerik: "Neyin neyle kıyaslanacağını, rakamları, cümleleri ve çizim tarifini yazar. Orta model yeter.",
   guncel_konular: "İnternette son günlerin bilim haberlerini bulur. Orta model (Sonnet) yeter.",
   evergreen_konular: "Her zaman ilgi çeken konuları seçer. Orta model yeter.",
   senaryo: "Videoda okunan metni yazar. Videonun kalitesini en çok bu belirler → en iyi model burada değer.",
@@ -183,11 +190,13 @@ const PROFIL_MODELLERI = {   // "Varsayılan" seçilince hangi model çalışır
 };
 const VARSAYILAN_GOREV_MODELI = {guncel_konular: "claude-sonnet-5-5", evergreen_konular: "claude-sonnet-5-5",
   hook_secimi: "claude-haiku-5-5", detaylar: "claude-haiku-5-5", seri_yorum: "claude-haiku-5-5", strateji: "claude-sonnet-5-5",
-  hikaye_secimi: "claude-sonnet-5-5", karakter_karti: "claude-haiku-5-5", cizim_kontrol: "claude-haiku-5-5", ceviri: "claude-haiku-5-5"};
+  hikaye_secimi: "claude-sonnet-5-5", karakter_karti: "claude-haiku-5-5", cizim_kontrol: "claude-haiku-5-5", ceviri: "claude-haiku-5-5",
+  kars_konu: "claude-sonnet-5-5", kars_icerik: "claude-sonnet-5-5"};
 // Ölçüm yoksa kullanılan tipik çağrı büyüklükleri (11 Kasım 2026 ölçümü): [giriş token, çıkış token, web araması]
 const TIPIK_CAGRI = {guncel_konular: [24650, 490, 3], evergreen_konular: [2640, 460, 0], senaryo: [1850, 2570, 0],
   hook_secimi: [1620, 920, 0], dogrulama: [13730, 1830, 2], detaylar: [1150, 1510, 0], seri_yorum: [810, 510, 0], strateji: [6000, 1500, 0],
-  hikaye_secimi: [3500, 900, 0], karakter_karti: [700, 400, 0], cizim_kontrol: [1400, 60, 0], ceviri: [200, 150, 0]};
+  hikaye_secimi: [3500, 900, 0], karakter_karti: [700, 400, 0], cizim_kontrol: [1400, 60, 0], ceviri: [200, 150, 0],
+  kars_konu: [2500, 900, 0], kars_icerik: [3500, 2000, 0]};
 function modelFiyati(model, saglayicilar) {
   if (!model) return null;
   if (model.startsWith("ek")) {
@@ -204,7 +213,8 @@ function aylikCagri(is, ayar) {
   const trendGun = Math.round((ayar.trendGunSayisi ?? 4) * 4.3);   // güncel konu sadece trend günlerinde aranır
   return {senaryo: video, hook_secimi: video, dogrulama: video, detaylar: video,
           guncel_konular: gunluk ? trendGun : 8, evergreen_konular: gunluk ? 30 : 8, strateji: 4, seri_yorum: 0,
-          hikaye_secimi: gunluk ? 30 : 8, karakter_karti: 0, cizim_kontrol: video * 22, ceviri: 30}[is] ?? 0;
+          hikaye_secimi: gunluk ? 30 : 8, karakter_karti: 0, cizim_kontrol: video * 22, ceviri: 30,
+          kars_konu: gunluk ? 30 : 8, kars_icerik: video}[is] ?? 0;
 }
 function cagriBuyuklugu(is, kayitlar) {
   const l = (kayitlar || []).filter(k => k.is === is && (k.giris || k.cikis));
@@ -429,6 +439,8 @@ let VIDEO_FILTRE = (() => { try { return localStorage.getItem("ytb_filtre") || "
 // ─── 📋 Sıradaki videolar: önümüzdeki yayın saatleri, konuları ve ne zaman üretilip yükleneceği ───
 let AYAR_VID = {};
 const vAyar = k => (AYAR_VID && AYAR_VID[k] !== undefined) ? AYAR_VID[k] : VARSAYILAN_AYARLAR[k];
+// Kanal türüne göre alan gizleme: <x data-kars-gizle> karşılaştırma kanalında görünmez
+const ayarYukle = a => { AYAR_VID = a && typeof a === "object" ? a : {}; document.body.classList.toggle("kars", vAyar("KANAL_TURU") === "karsilastirma"); };
 const KONU_ONCEDEN_SAAT = 26 + 24;      // ayarlar.py: URETIM_PENCERE_SAAT + 24 × KONU_ONCEDEN_GUN
 const URETIM_PENCERE = 26;
 const trSaat = d => new Date(d.getTime() + 3 * 3600e3);            // Türkiye saati (UTC+3) görünümü
@@ -533,7 +545,8 @@ function siradakiAlan() {
       const hk = v.tur === "hikaye" ? [v.sir ? "🔑 sır yapısı" : "", v.anket && v.anket.length > 1 ? "🗳️ anket: " + v.anket.map(x => x.ad).join(" / ") : "", v.seri || v.seri_secim ? "📺 " + (v.seri || v.seri_secim) : "",
         v.kalip ? "🧩 " + bicimAdi("kalip", v.kalip) : "🧩 kalıp: sistem seçecek", v.ton ? "🎭 " + bicimAdi("ton", v.ton) : "",
         v.kapanis ? "🎬 " + bicimAdi("kapanis", v.kapanis) : "", `⏱️ ${v.hedef_sure || vAyar("HIKAYE_SURE") || 35} sn`,
-        v.ses_id ? "🎙️ özel ses" : "", v.ses_model ? "🎙️ " + (v.ses_model === "en_yeni" ? "yeni ses modeli" : v.ses_model) : "", v.cizim_modeli ? "🖌️ " + ((CIZIM_MODELLERI.find(x => x[0] === v.cizim_modeli) || [, v.cizim_modeli])[1].split(" — ")[0]) : "", v.cizim_stili ? "🪟 özel stil" : "", v.palet_secim ? "🎨 " + ((PALETLER.find(x => x[0] === v.palet_secim) || [, v.palet_secim])[1].split(" — ")[0]) : "", v.video_notu ? "📝 özel talimat" : ""].filter(Boolean).join(" · ") : "";
+        v.ses_id ? "🎙️ özel ses" : "", v.ses_model ? "🎙️ " + (v.ses_model === "en_yeni" ? "yeni ses modeli" : v.ses_model) : "", v.cizim_modeli ? "🖌️ " + ((CIZIM_MODELLERI.find(x => x[0] === v.cizim_modeli) || [, v.cizim_modeli])[1].split(" — ")[0]) : "", v.cizim_stili ? "🪟 özel stil" : "", v.palet_secim ? "🎨 " + ((PALETLER.find(x => x[0] === v.palet_secim) || [, v.palet_secim])[1].split(" — ")[0]) : "", v.video_notu ? "📝 özel talimat" : ""].filter(Boolean).join(" · ")
+        : v.tur === "karsilastirma" ? [v.kalip ? karsAdi(v.kalip) : "🧩 kalıp: sistem seçecek", v.video_notu ? "📝 özel talimat" : ""].filter(Boolean).join(" · ") : "";
       konu = `<b>${v.gorunum === "animasyon" ? "🎬 " : ""}${esc(v.baslik || v.konu)}</b>${v.baslik && v.baslik !== v.konu ? `<div class="ince">Konu: ${esc(v.konu)}</div>` : ""}`
         + (hk ? `<div class="ince">${esc(hk)}</div>` : "")
         + (bk ? `<div class="ince">⏳ yeni konu işleniyor: ${esc(bk.duzenle.find(d => d.id === v.id).konu)}</div>` : "");
@@ -541,12 +554,12 @@ function siradakiAlan() {
         const t = gunluk ? ilkCalisma(z, URETIM_PENCERE) : null;
         uretim = v.hemen ? "hemen" : gunluk ? (t ? zamanKisa(t) : "sıradaki çalışmada") : "Perşembe üretiminde";
         dugme = `<button data-konu-degis="${esc(v.id)}">✏️ Konu ve ayarları değiştir</button>`
-          + (v.tur === "hikaye" ? `<button data-baska="${esc(v.id)}" data-uretildi="">🎲 Başka hikâye seç</button>` : "");
+          + (["hikaye", "karsilastirma"].includes(v.tur) ? `<button data-baska="${esc(v.id)}" data-uretildi="">🎲 Başka ${karsKanali() ? "konu bul" : "hikâye seç"}</button>` : "");
       } else {
         uretim = (v.kalite_hatasi || []).length ? "🚫 kalite hatası — yeniden denenecek" : "✅ üretildi";
         if (["video_hazir", "onaylandi"].includes(v.durum))     // üretildi, henüz YouTube'a gitmedi: izle / değiştir
           dugme = `<button data-git="${esc(v.id)}">▶️ İzle</button><button data-id="${esc(v.id)}" data-islem="duzenle">🔁 Değiştirip yeniden üret</button>`
-            + (v.tur === "hikaye" ? `<button data-baska="${esc(v.id)}" data-uretildi="1">🎲 Başka hikâye ile yeniden üret</button>` : "");
+            + (["hikaye", "karsilastirma"].includes(v.tur) ? `<button data-baska="${esc(v.id)}" data-uretildi="1">🎲 Başka ${karsKanali() ? "konuyla" : "hikâye ile"} yeniden üret</button>` : "");
       }
       if (v.durum === "yuklendi") yukleme = "✅ YouTube'da (gizli, zamanlı)";
       else if (v.onay_bekle) yukleme = "👀 sen onaylayınca";
@@ -566,7 +579,7 @@ function siradakiAlan() {
   };
   return `<div class="kart"><b>📋 Sıradaki videolar</b> <span class="ince">· önümüzdeki 3 gün</span>
     <p class="ince" style="margin:4px 0 0">Konu ${hikayeKanali() ? "(hikâye, kalıp, ton, kapanış, seri) " : ""}yayından 1 gün önce seçilir → üretilmeden önce ✏️ ile her şeyini değiştirebilirsin.
-      Video yayın günü sabahı üretilir${+vAyar("YUKLEME_ONCEDEN_SAAT") && +vAyar("YUKLEME_ONCEDEN_SAAT") <= 14 ? ` ve yayından ~${vAyar("YUKLEME_ONCEDEN_SAAT")} saat önce YouTube'a gider; arada ▶️ izleyip 🔁 değiştirebilirsin` : ""}.</p>
+      Video yayından bir gün önce ya da o sabah üretilir${+vAyar("YUKLEME_ONCEDEN_SAAT") && +vAyar("YUKLEME_ONCEDEN_SAAT") <= 14 ? ` ve yayından ~${vAyar("YUKLEME_ONCEDEN_SAAT")} saat önce YouTube'a gider; arada ▶️ izleyip 🔁 değiştirebilirsin` : ""}.</p>
     ${satirlar.length ? satirlar.map(satir).join("") : `<p class="alt">Önümüzdeki 3 günde planlı video yok.</p>`}
     ${gunluk ? "" : `<p class="ince">Haftalık ritimde boş saatler Perşembe üretiminde doldurulur.</p>`}
     <p class="ince">Saatler yaklaşıktır: GitHub zamanlanmış işleri bazen gecikmeli başlatır.</p></div>`;
@@ -578,6 +591,15 @@ const SERI_BILIM = ["Bilim Hâlâ Açıklayamıyor", "Evrenin Sırları", "Bunu 
 const SERI_HIKAYE = ["Nasreddin Hoca'dan", "Mesnevi'den", "Kelile ve Dimne'den", "Ezop'tan", "Dünyadan Hikâyeler",
   "Anadolu'dan Hikâyeler", "Tarihten İbretler", "Halktan İbret Hikâyeleri", "Zekice Hükümler", "Güldüler, Haklı Çıktı", "Deyimlerin Hikâyesi", "Eski Zamanların Sırları", "Ters Tepen Akıllar", "Tekinsiz Hikâyeler", "Tarihin Gizemleri", "İnanılmaz Ama Gerçek", "Bunu Kimse Anlatmadı"];
 const hikayeKanali = () => vAyar("KANAL_TURU") === "hikaye";
+// 📊 ayarlar.py KARS_KALIPLARI / KARS_SERILERI ile aynı: [kod, seri adı, açıklama]
+const KARS_KALIP = [["yaris", "🏁 Kim Daha Hızlı?", "yarış: hız ya da aynı sürede gidilen yol"], ["boyut", "📏 Ne Kadar Büyük?", "yan yana gerçek ölçekte boylar"],
+  ["derinlik", "🌊 Ne Kadar Uzakta?", "derine iniş ya da göğe yükseliş"], ["terazi", "⚖️ Kaç Tane Eder?", "dev terazide ağırlık"],
+  ["sayac", "🪙 Üst Üste Koysak", "para, süre, miktar yığını"], ["siralama", "🏆 En'lerin Sıralaması", "sondan birinciye geri sayım"]];
+const karsKanali = () => vAyar("KANAL_TURU") === "karsilastirma";
+const karsAdi = k => (KARS_KALIP.find(x => x[0] === k) || [, k])[1];
+const KANAL_ADLARI = {karsilastirma: "📊 Karşılaştırma kanalı", hikaye: "📖 Hikâye kanalı", bilim: "🔬 Bilim / gizem kanalı"};
+const sistemSecer = () => hikayeKanali() || karsKanali();      // konu boş bırakılabilir
+const BOS_KONU_NOTU = () => karsKanali() ? "Boş bırakırsan konuyu sistem bulur (ya da yaz: ör. Dünyadaki bütün karıncalar mı ağır, insanlar mı?)" : "Boş bırakırsan sistem normal bir gün gibi hikâyeyi kendisi seçer";
 const SERI_ADLARI_AL = () => hikayeKanali() ? SERI_HIKAYE : SERI_BILIM;
 const TON_ADLARI = {huzunlu: "😢 Hüzünlü", bilge: "🦉 Bilge / sakin", gerilimli: "⚡ Gerilimli", komik: "😄 Tatlı mizahlı", umut: "🌅 Umut veren", urpertici: "🕯️ Ürpertici"};
 const KAPANIS_ADLARI = {hikmet: "Tek cümle hikmet", izleyiciye: "İzleyiciye dön (\"Sen de…\")", soru: "Merak sorusu",
@@ -598,10 +620,11 @@ const bicimSecim = (tur, id, deger) => {
   return `<div><label>${baslik}</label><select id="${id}"><option value="">Otomatik (sistem seçer)</option>
   ${kodlar.map(k => `<option value="${esc(k)}" ${deger === k ? "selected" : ""}>${esc(bicimAdi(tur, k))}</option>`).join("")}</select></div>`;
 };
-const kalipSecim = (id, deger, v) => !hikayeKanali() ? "" : `<div>${bicimSecim("kalip", id, deger)}
+const kalipSecim = (id, deger, v) => karsKanali() ? `<label>🧩 Video kalıbı</label><select id="${id}"><option value="">Otomatik (sistem konuya göre seçer)</option>
+  ${KARS_KALIP.map(([k, ad, t]) => `<option value="${k}" ${deger === k ? "selected" : ""}>${esc(ad)} — ${esc(t)}</option>`).join("")}</select>` : !hikayeKanali() ? "" : `<div>${bicimSecim("kalip", id, deger)}
   ${bicimSecim("ton", id + "Ton", v && v.ton)}${bicimSecim("kapanis", id + "Kap", v && v.kapanis)}</div>`;
 const kalipDeger = id => $("#" + id) ? $("#" + id).value : undefined;
-const bicimDegerleri = id => $("#" + id) ? {kalip: $("#" + id).value, ton: $("#" + id + "Ton").value, kapanis: $("#" + id + "Kap").value} : {};
+const bicimDegerleri = id => karsKanali() && $("#" + id) ? {kalip: $("#" + id).value} : $("#" + id) ? {kalip: $("#" + id).value, ton: $("#" + id + "Ton").value, kapanis: $("#" + id + "Kap").value} : {};
 // 📖 Bu videoya özel masalcı ses + çizim stili (boşsa Ayarlar'daki genel değer)
 const hikayeOzelAlan = (p, v) => !hikayeKanali() ? "" : `<details ${v && (v.ses_id || v.cizim_stili || v.ses_model || v.cizim_modeli || v.palet_secim) ? "open" : ""}><summary class="alt">🎙️ Ses ve 🪟 çizim (sadece bu video)</summary>
   <label>Masalcı ses kimliği (Voice ID) <span class="ince">(boşsa Ayarlar'daki ses)</span></label>
@@ -635,6 +658,7 @@ async function kanalDegistir(hedef) {
   await dosyaYaz(`kanal_profilleri/${cur}.json`, simdiki, `Panel: ${cur} kanalının ayarları saklandı`);
   const yeni = {...(saklanan && typeof saklanan === "object" ? saklanan : simdiki)};
   for (const k of ORTAK_AYARLAR) { if (k in simdiki) yeni[k] = simdiki[k]; else delete yeni[k]; }
+  if (!saklanan && hedef === "karsilastirma") Object.assign(yeni, {YAYINLANMA_SAATLERI: ["12:00", "20:00"], YUKLEME_ONCEDEN_SAAT: 30, KONU_NOTU: "", SENARYO_NOTU: "", OZEL_KONULAR: [], TREND_GUNLERI: []});
   if (!saklanan && hedef === "hikaye") Object.assign(yeni, {YAYINLANMA_SAATLERI: ["20:00"], KONU_NOTU: "", SENARYO_NOTU: "", OZEL_KONULAR: []});
   yeni.KANAL_TURU = hedef;
   await dosyaYaz("ayarlar.json", yeni, `Panel: kanal türü → ${hedef}`);
@@ -649,17 +673,17 @@ function konuModal(id, zamanIso) {
   modalAc(`<h3>✏️ ${v ? "Videoyu düzenle" : "Bu saate video planla"}</h3>
     <p class="alt">📺 ${zamanKisa(z)} yayını · henüz üretilmedi, hepsini değiştirebilirsin</p>
     <label>Konu (ne anlatsın? ne kadar ayrıntı verirsen o kadar iyi)</label>
-    <textarea id="kKonu" style="min-height:80px" placeholder="${hikayeKanali() && !v ? "Boş bırakırsan sistem normal bir gün gibi hikâyeyi kendisi seçer" : ""}">${v ? esc(v.konu) : ""}</textarea>
-    <div class="satir"><div><label>Video süresi</label><select id="kSure">${sureSecenek(v ? (v.hedef_sure || gunlukSureAl()) : gunlukSureAl())}</select></div>
+    <textarea id="kKonu" style="min-height:80px" placeholder="${sistemSecer() && !v ? BOS_KONU_NOTU() : ""}">${v ? esc(v.konu) : ""}</textarea>
+    <div class="satir"><div data-kars-gizle><label>Video süresi</label><select id="kSure">${sureSecenek(v ? (v.hedef_sure || gunlukSureAl()) : gunlukSureAl())}</select></div>
       <div><label>Yayın tarihi ve saati</label><input type="datetime-local" id="kZaman" value="${zamanDegeri}"></div></div>
     ${gorunumSecim("kGorunum", v && v.gorunum)}${kalipSecim("kKalip", v && v.kalip, v)}${hikayeOzelAlan("k", v)}
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="kOnceIzle" style="width:auto" ${v && v.onay_bekle ? "checked" : ""}>
       👀 Yayınlamadan önce ben izleyeyim <span class="ince">(hazır olunca bekler, ✅ Onayla deyince yayınlanır)</span></label>
-    <label>📺 Seri</label>
-    <select id="kSeri"><option value="">Otomatik (yapay zekâ konuya göre seçer)</option>
+    <label data-kars-gizle>📺 Seri</label>
+    <select id="kSeri" data-kars-gizle><option value="">Otomatik (yapay zekâ konuya göre seçer)</option>
       ${SERI_ADLARI_AL().map(s => `<option ${v && v.seri_secim === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>
     <label>📝 Bu videoya özel talimat <span class="ince">(isteğe bağlı)</span></label>
-    <textarea id="kNot" style="min-height:60px" placeholder="ör. Çocuğa anlatır gibi anlat · Biraz mizahi olsun · Sonunda Türkiye'den bir örnek ver">${esc((v && v.video_notu) || "")}</textarea>
+    <textarea id="kNot" style="min-height:60px" placeholder="ör. Biraz mizahi olsun · Türkiye'den bir örnek ver">${esc((v && v.video_notu) || "")}</textarea>
     <details ${(v && v.baslik) || kendi ? "open" : ""}><summary class="alt">İsteğe bağlı: kendi başlığın / kendi senaryon</summary>
       <label>YouTube başlığı (boşsa yapay zekâ yazar)</label><input id="kBaslik" maxlength="95" value="${esc((v && v.baslik) || "")}">
       <label>Kendi senaryon (her satır bir cümle = bir sahne; boşsa yapay zekâ yazar)</label>
@@ -672,7 +696,7 @@ function konuModal(id, zamanIso) {
   $("#kZaman").onchange = bilgiYaz; bilgiYaz();
   $("#kGonder").onclick = async () => {
     const konu = $("#kKonu").value.trim();
-    const bosOlur = hikayeKanali() && !v && !konu && !$("#kSenaryo").value.trim();   // boş konu = sistem seçer
+    const bosOlur = sistemSecer() && !v && !konu && !$("#kSenaryo").value.trim();   // boş konu = sistem seçer
     if (!bosOlur && konu.length < 5) return bildir("Konuyu biraz daha açık yaz.");
     const zSecilen = $("#kZaman").value;
     if (!zSecilen) return bildir("Yayın saatini seç.");
@@ -716,6 +740,7 @@ async function videolar() {
     m.usd += k.usd || 0; m.kredi += k.kredi || 0; m.giris += k.giris || 0; m.cikis += k.cikis || 0; m.arama += k.arama || 0;
     if (k.usd) m.isler[k.is] = (m.isler[k.is] || 0) + k.usd;
   }
+  ayarYukle(AYAR_VID);
   if (!PLAN.length) { $("#ana").innerHTML = `<div class="kart">Henüz video yok.</div>`; return; }
   const say = g => PLAN.filter(v => videoGrubu(v) === g).length;
   let html = `<div class="kart"><div class="satir" style="text-align:center">
@@ -725,6 +750,7 @@ async function videolar() {
       <div><b style="font-size:22px">${say("uretim")}</b><div class="alt">🎬 üretilecek</div></div></div>
     <details style="margin-top:8px"><summary class="alt">ℹ️ Bir video nasıl yayınlanır?</summary><ol class="alt">
       <li><b>Her gece/sabah (03:17'den itibaren, GitHub birkaç saat geciktirebilir)</b>: o günün konuları seçilir (güncel haberler + kanalın öğrendikleri) → senaryo → ses → video; panelde <b>▶️ İzle</b> ile görünür.</li>
+      ${karsKanali() ? `<li>📊 Karşılaştırma: sistem 6 konu adayı bulur → en ilginci seçilir → rakamlar internetten kontrol edilir → kendi çizim programımız şekilleri çizer (kota yok, ücretsiz).</li>` : ""}
       <li>Onay modu "otomatik" ise hemen onaylanır ve YouTube'a <b>gizli + zamanlanmış</b> olarak yüklenir (kota dolarsa ertesi gün 11:07).</li>
       <li>Yayın saati gelince YouTube videoyu <b>kendiliğinden herkese açar</b>. O ana kadar başlığını, saatini değiştirebilir, silebilir ya da hemen yayınlayabilirsin.</li>
       <li>YouTube'a gitmeden önce bakmak istersen Ayarlar → Onay modu → "Pazar" ya da "Elle".</li></ol></details></div>
@@ -780,7 +806,8 @@ async function videolar() {
   if ($("#kendiKoy")) $("#kendiKoy").onclick = () => kendiVideoKoyModal("");
   document.querySelectorAll("[data-baska]").forEach(b => b.onclick = async () => {
     const id = b.dataset.baska, uretildi = !!b.dataset.uretildi;
-    const soru = uretildi
+    const soru = karsKanali() ? (uretildi ? "Bu video başka bir konuyla baştan üretilsin mi?\n\nMaliyet: ~5-10 sent; ElevenLabs'ten ~450 karakter. Çizim ücretsiz."
+      : "Bu saate başka bir konu bulunsun mu?\n\nHenüz üretilmediği için maliyeti ~2 sent. Eski konu bir daha önerilmez.") : uretildi
       ? "Bu video başka bir hikâyeyle baştan üretilsin mi?\n\nMaliyet: ~5-20 sent (hikâye seçimi + senaryo + sahne tarifleri), ElevenLabs'ten ~750 karakter ve Cloudflare'in günlük çizim kotasından bir videoluk çizim. Aynı gün ikinci kez çizmek kotayı bitirebilir; o zaman video ertesi gün çıkar."
       : "Bu saate başka bir hikâye seçilsin mi?\n\nVideo henüz üretilmediği için maliyeti çok az (~1-6 sent, sadece hikâye seçimi). Eski hikâye bir daha önerilmez.";
     if (!confirm(soru)) return;
@@ -788,7 +815,7 @@ async function videolar() {
     try {
       if (uretildi) await kuyrugaEkle("yeniden.json", {id, yeni_hikaye: true}, `başka hikâye ${id}`);
       else await kuyrugaEkle("onay.json", {duzenle: [{id, yeni_hikaye: true}]}, `başka hikâye ${id}`);
-      bildir("🎲 İstek gönderildi, birkaç dakika içinde yeni hikâye gelir.");
+      bildir(`🎲 İstek gönderildi, birkaç dakika içinde yeni ${karsKanali() ? "konu" : "hikâye"} gelir.`);
     } catch (e) { bildir("Gönderilemedi: " + e.message); b.disabled = false; }
   });
   document.querySelectorAll("[data-git]").forEach(b => b.onclick = () => {      // 📋 → videonun kartına git (izle düğmesi orada)
@@ -848,7 +875,7 @@ function videoKarti(v) {
   const cumleler = (v.cumleler || []).map(c => `<p>${esc(c)}</p>`).join("");
   const duzeltme = (v.dogrulama_duzeltmeleri || []).length;
   return `<div class="kart" id="k_${id}">
-    <div>${zamanYazi(v)} · <span class="alt">${v.tur === "trend" ? "📈 güncel" : v.tur === "ozel" ? "⚡ senin isteğin" : v.tur === "hikaye" ? `📖 hikâye${v.kalip ? " · " + esc(bicimAdi("kalip", v.kalip)) : ""}${v.ton ? " · " + esc(bicimAdi("ton", v.ton)) : ""}${v.panel_istegi ? " · ⚡ senin isteğin" : ""}` : "🌿 evergreen"}${v.seri ? ` · 📺 ${esc(v.seri)}${v.seri_no ? " #" + esc(v.seri_no) : ""}` : ""}${(v.gorunum || (["bekliyor", "seslendirildi"].includes(v.durum) && vAyar("ANIMASYON_VARSAYILAN") ? "animasyon" : "")) === "animasyon" ? " · 🎬 animasyon" : ""}${v.hedef_sure ? ` · ⏱️ ${v.hedef_sure >= 60 ? (v.hedef_sure / 60).toString().replace(".", ",") + " dk" : v.hedef_sure + " sn"}` : ""}</span></div>
+    <div>${zamanYazi(v)} · <span class="alt">${v.tur === "trend" ? "📈 güncel" : v.tur === "ozel" ? "⚡ senin isteğin" : v.tur === "hikaye" ? `📖 hikâye${v.kalip ? " · " + esc(bicimAdi("kalip", v.kalip)) : ""}${v.ton ? " · " + esc(bicimAdi("ton", v.ton)) : ""}${v.panel_istegi ? " · ⚡ senin isteğin" : ""}` : v.tur === "karsilastirma" ? `📊 karşılaştırma${v.kalip ? " · " + esc(karsAdi(v.kalip)) : ""}${v.panel_istegi ? " · ⚡ senin isteğin" : ""}` : "🌿 evergreen"}${v.seri ? ` · 📺 ${esc(v.seri)}${v.seri_no ? " #" + esc(v.seri_no) : ""}` : ""}${(v.gorunum || (["bekliyor", "seslendirildi"].includes(v.durum) && vAyar("ANIMASYON_VARSAYILAN") ? "animasyon" : "")) === "animasyon" ? " · 🎬 animasyon" : ""}${v.hedef_sure ? ` · ⏱️ ${v.hedef_sure >= 60 ? (v.hedef_sure / 60).toString().replace(".", ",") + " dk" : v.hedef_sure + " sn"}` : ""}</span></div>
     <h3>${esc(v.baslik || v.konu)}</h3>
     <span class="rozet ${durumSinif}">${durumYazi}</span>
     ${v.youtube_guncelle ? `<span class="rozet">⏳ YouTube'a işleniyor</span>` : ""}
@@ -884,15 +911,15 @@ function yeniVideoModal() {
     <p class="alt">İstediğin konuda video hemen üretilir (~5-10 dk) ve seçtiğin zamanda YouTube'da yayınlanır.
       Senaryo, bilgi doğrulama, ses, görüntü, başlık her zamanki gibi otomatik.</p>
     <label>Konu (ne anlatsın? ne kadar ayrıntı verirsen o kadar iyi)</label>
-    <textarea id="yKonu" style="min-height:80px" placeholder="${hikayeKanali() ? "Boş bırakırsan sistem normal bir gün gibi hikâyeyi kendisi seçer (ya da yaz: ör. Kadı'nın mührü)" : "ör. Göbeklitepe neden Stonehenge'den 6000 yıl eski ve kim yaptı?"}"></textarea>
-    <label>Video süresi</label>
-    <select id="ySure">${sureSecenek(gunlukSureAl())}</select>${SURE_NOTU}
+    <textarea id="yKonu" style="min-height:80px" placeholder="${sistemSecer() ? BOS_KONU_NOTU() : "ör. Göbeklitepe neden Stonehenge'den 6000 yıl eski ve kim yaptı?"}"></textarea>
+    <div data-kars-gizle><label>Video süresi</label>
+    <select id="ySure">${sureSecenek(gunlukSureAl())}</select>${SURE_NOTU}</div>
     ${gorunumSecim("yGorunum", "")}${kalipSecim("yKalip", "")}${hikayeOzelAlan("y", null)}
-    <label>📺 Seri</label>
-    <select id="ySeri"><option value="">Otomatik (yapay zekâ konuya göre seçer)</option>
+    <label data-kars-gizle>📺 Seri</label>
+    <select id="ySeri" data-kars-gizle><option value="">Otomatik (yapay zekâ konuya göre seçer)</option>
       ${SERI_ADLARI_AL().map(s => `<option>${esc(s)}</option>`).join("")}</select>
     <label>📝 Bu videoya özel talimat <span class="ince">(isteğe bağlı)</span></label>
-    <textarea id="yNot" style="min-height:60px" placeholder="ör. İbret hikâyesi gibi anlat, sonunda izleyiciye ders çıkar · Çocuğa anlatır gibi"></textarea>
+    <textarea id="yNot" style="min-height:60px" placeholder="${karsKanali() ? "ör. Türkiye'den bir örnek olsun · En sona Güneş'i koy" : "ör. Çocuğa anlatır gibi anlat"}"></textarea>
     <label>Ne zaman yayınlansın?</label>
     <select id="yZamanTur"><option value="hemen">Hazır olur olmaz hemen</option><option value="saat">Belirli bir saatte</option></select>
     <div id="ySaatKutu" style="display:none"><label>Yayın tarihi ve saati (Türkiye saati)</label>
@@ -909,7 +936,7 @@ function yeniVideoModal() {
   $("#yZamanTur").onchange = e => $("#ySaatKutu").style.display = e.target.value === "saat" ? "" : "none";
   $("#yGonder").onclick = async () => {
     const konu = $("#yKonu").value.trim();
-    const bosOlur = hikayeKanali() && !konu && !$("#ySenaryo").value.trim();   // boş konu = sistem seçer (normal gün gibi)
+    const bosOlur = sistemSecer() && !konu && !$("#ySenaryo").value.trim();   // boş konu = sistem seçer (normal gün gibi)
     if (!bosOlur && konu.length < 5) return bildir("Konuyu biraz daha açık yaz.");
     const istek = {mod: "yeni", konu, sure: +$("#ySure").value, baslik: $("#yBaslik").value.trim(),
                    cumleler: $("#ySenaryo").value.split("\n").map(x => x.trim()).filter(Boolean),
@@ -933,7 +960,7 @@ function yeniVideoModal() {
 // 🎬 Görünüm: video başına "normal" ya da "animasyon" (aynı stilde 3D çizim + 2.5D hareket + bilgi etiketleri)
 // secili: "animasyon" / "normal" / boş (boşsa Ayarlar'daki "otomatik videolar da animasyon" seçimi)
 const gorunumSecim = (id, secili) => {
-  if (hikayeKanali()) return "";            // 📖 hikâye kanalında görünüm hep mozaik vitray
+  if (sistemSecer()) return "";             // 📖 📊 hikâye kanalında görünüm hep mozaik vitray
   const acik = secili ? secili === "animasyon" : !!vAyar("ANIMASYON_VARSAYILAN");
   return `<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="${id}" style="width:auto" ${acik ? "checked" : ""}>
     🎬 3D animasyon stili <span class="ince">(aynı stilde çizim + hareket + bilgi kutuları)</span></label>`;
@@ -1081,14 +1108,15 @@ function duzenleModal(v) {
       <label>YouTube başlığı</label><input id="dBaslik" value="${esc(v.baslik || "")}">
       <label>Ekran yazısı (ilk 3 saniye, en fazla 6 kelime)</label><input id="dHook" value="${esc(v.hook || "")}">
       <label>Senaryo (her satır bir cümle = bir sahne)</label><textarea id="dCumleler">${esc((v.cumleler || []).join("\n"))}</textarea>
-      <label>${hikayeKanali() ? "Sahne çizim tarifleri (İngilizce, her satır bir sahne)" : "Görsel arama kelimeleri (İngilizce, her satır bir sahne)"}</label>
-      <textarea id="dGorsel" style="min-height:90px">${esc((v.gorsel_kelimeler || []).join("\n"))}</textarea>
+      ${v.tur === "karsilastirma" ? `<p class="ince">Cümle sayısı aynı kalırsa sadece sesi ve altyazısı değişir; şekiller ve ekrandaki rakamlar aynı kalır. Rakamı ya da konuyu değiştirmek için yukarıdan "baştan yazsın"ı seç.</p>` : ""}
+      <label data-kars-gizle>${hikayeKanali() ? "Sahne çizim tarifleri (İngilizce, her satır bir sahne)" : "Görsel arama kelimeleri (İngilizce, her satır bir sahne)"}</label>
+      <textarea id="dGorsel" data-kars-gizle style="min-height:90px">${esc((v.gorsel_kelimeler || []).join("\n"))}</textarea>
       <label>YouTube açıklaması</label><textarea id="dAciklama" style="min-height:70px">${esc(v.aciklama || "")}</textarea>
     </div>
     <div id="dYeniden" style="display:none">
       <label>Konu (boş bırakırsan aynı konu)</label><input id="dKonu" value="${esc(v.konu)}">
-      ${hikayeKanali() ? `${kalipSecim("dKalip", v.kalip, v)}
-        <label>📺 Seri</label><select id="dSeri"><option value="">Otomatik</option>
+      ${sistemSecer() ? `${kalipSecim("dKalip", v.kalip, v)}
+        <label data-kars-gizle>📺 Seri</label><select id="dSeri" data-kars-gizle><option value="">Otomatik</option>
           ${SERI_ADLARI_AL().map(x => `<option ${v.seri_secim === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
         <label>📝 Bu videoya özel talimat</label><textarea id="dNot" style="min-height:50px">${esc(v.video_notu || "")}</textarea>` : ""}
     </div>
@@ -1127,9 +1155,9 @@ function kendiVideoKoyModal(zamanIso) {
     <div class="uyari">Dikey (9:16) MP4 olmalı; 3 dakikadan kısa olursa Shorts sayılır. Yükleme bitene kadar bu pencereyi kapatma.</div>
     <label>Video dosyası</label><input type="file" id="kvDosya" accept="video/mp4,video/*">
     <label>Yayın tarihi ve saati (Türkiye saati)</label><input type="datetime-local" id="kvZaman" value="${zamanDegeri}">
-    <label>YouTube başlığı</label><input id="kvBaslik" maxlength="95" placeholder="ör. Kadı'nın Kilitli Sandığı 🔒">
-    <label>Açıklama</label><textarea id="kvAciklama" style="min-height:100px" placeholder="Hashtag'leri de buraya yazabilirsin: #hikaye #ibret"></textarea>
-    <label>Etiketler <span class="ince">(virgülle ayır, isteğe bağlı)</span></label><input id="kvEtiket" placeholder="ibret hikayeleri, kıssadan hisse">
+    <label>YouTube başlığı</label><input id="kvBaslik" maxlength="95" placeholder="Videonun başlığı">
+    <label>Açıklama</label><textarea id="kvAciklama" style="min-height:100px" placeholder="Hashtag'leri de buraya yazabilirsin"></textarea>
+    <label>Etiketler <span class="ince">(virgülle ayır, isteğe bağlı)</span></label><input id="kvEtiket" placeholder="ör. ilginç bilgiler, karşılaştırma">
     <div class="yukleme" id="kvIlerleme" style="display:block"><i></i></div>
     <p class="ince">Yükleme, yayından en fazla ${+vAyar("YUKLEME_ONCEDEN_SAAT") || 6} saat önce olur; o zamana kadar bu saat panelde "yüklenecek" görünür.</p>
     <div class="butonlar"><button onclick="modalKapat()">Vazgeç</button><button class="ana" id="kvGonder">📤 Yükle ve planla</button></div>`);
@@ -1224,6 +1252,7 @@ async function ayarlar() {
   $("#ana").innerHTML = `<p class="alt">Yükleniyor…</p>`;
   const [kayitli, bulunan, maliyetKayit] = await Promise.all([dosyaOku("ayarlar.json", {}), dosyaOku("modeller.json", null),
                                                             dosyaOku("maliyet.json", [])]);
+  ayarYukle(kayitli);
   const a = {...VARSAYILAN_AYARLAR, ...(typeof kayitli === "object" ? kayitli : {})};
   // Claude modelleri: sağlayıcıdan otomatik bulunan liste (yeni çıkanlar 🆕), yoksa sabit liste
   const yeniSinir = Date.now() - 45 * 864e5;
@@ -1243,7 +1272,7 @@ async function ayarlar() {
     <p class="ince">Açıkken yeni konu ve video üretilmez (tatil, bakiye bitti…). Zaten hazır / YouTube'a yüklenmiş videolar ve ⚡ ile istediklerin etkilenmez.</p>
     <label>Yayın saatleri (Türkiye) — günde kaç saat yazarsan o kadar video</label>
     <div id="saatler"></div><div class="butonlar"><button id="saatEkle">+ Saat ekle</button></div>
-    <p class="ince">Videolar bu saatlerde herkese açılır. Hikâye kanalında günde 1 video önerilir (çizim kotası 2'ye yetmez).</p>
+    <p class="ince">Videolar bu saatlerde herkese açılır. ${a.KANAL_TURU === "hikaye" ? "Hikâye kanalında günde 1 video önerilir (çizim kotası 2'ye yetmez)." : a.KANAL_TURU === "karsilastirma" ? "Çizim kotası yok; her ek video ayda ~2,5 $ yapay zekâ ücreti ve günde ~450 ElevenLabs kredisi demek." : ""}</p>
 <div id="bilimSure">
     <label>Günlük videoların süresi</label>
     <select id="gunlukSure">${sureSecenek(a.GUNLUK_SURE || 30)}</select>
@@ -1258,7 +1287,7 @@ async function ayarlar() {
       ["otomatik", "Tam otomatik — üretilir üretilmez yüklenir (ben bakmam)"],
       ["pazar", "Ben onaylarım; Pazar 20:00'de reddetmediklerim otomatik onaylanır"],
       ["elle", "Sadece ben onaylarım (onaylamadığım yüklenmez)"]])}</select>
-    <p class="ince">Otomatikte bile çizim puanı düşük kalan video yayınlanmaz, senin onayını bekler (🖼️ Görüntü → yayın kalite eşiği).</p>
+    <p class="ince">Kalite kontrolünden (ses, süre, görüntü) geçmeyen video otomatikte de yayınlanmaz.</p>
     <details style="margin-top:8px"><summary class="alt">Gelişmiş</summary>
       <label>Videolar YouTube'a ne zaman yüklensin?</label>
       <select id="onceden">${secenek(String(a.YUKLEME_ONCEDEN_SAAT), [["30", "Yayından ~1 gün önce (önerilen, güvenlik payı var)"],
@@ -1273,13 +1302,17 @@ async function ayarlar() {
   <div class="kart" id="a_icerik"><h3>🧠 İçerik: konular ve senaryo</h3>
     <input type="hidden" id="kanalTuru" value="${esc(a.KANAL_TURU || "bilim")}">
     <div class="uyari" id="kanalKutu">
-      ${a.KANAL_TURU === "hikaye" ? `<b>📖 Şu an: İbret hikâyeleri kanalı</b> (Bir Hikâye Bir Ders)
-        <p class="ince">Telifsiz ibret hikâyeleri seçilir, masalcı sesle tek parça anlatılır, sahneler mozaik vitray çizilir. Bilgi doğrulama, güncel haber ve talep kontrolü kapalı.</p>
-        <button type="button" id="kanalDegis" data-hedef="bilim">🔁 Bilim kanalına geri dön</button>`
-      : `<b>🔬 Şu an: Bilim / gizem kanalı</b> (Birbilgibirinsan)
-        <button type="button" id="kanalDegis" data-hedef="hikaye">📖 Hikâye kanalına geç</button>`}
+      <b>Şu an: ${KANAL_ADLARI[a.KANAL_TURU || "bilim"]}</b>
+      <p class="ince">${{karsilastirma: "Her videoda bir şeyler kıyaslanır: rakamlar akar, en şaşırtıcısı sona kalır. Şekilleri kendi programımız çizer (kota yok), köşede salyangozumuz yürür, rakamlar internetten kontrol edilir.",
+        hikaye: "Hikâyeler masalcı sesle anlatılır, sahneler Cloudflare'de mozaik vitray çizilir.", bilim: "Bilim ve gizem konuları stok görüntülerle anlatılır."}[a.KANAL_TURU || "bilim"]}</p>
+      ${Object.keys(KANAL_ADLARI).filter(k => k !== (a.KANAL_TURU || "bilim")).map(k => `<button type="button" data-kanal="${k}">🔁 ${KANAL_ADLARI[k]}na geç</button>`).join(" ")}
       <p class="ince">Geçişte şu anki bütün ayarların saklanır (<code>kanal_profilleri/</code>); geri döndüğünde o kanalın eski ayarları aynen geri gelir.
-        API anahtarları, Cloudflare hesabı, yapay zekâ seçimleri ve bütçe iki kanalda ortaktır. Değişiklik bir sonraki üretimde geçerli olur.</p>
+        API anahtarları, Cloudflare hesabı, yapay zekâ seçimleri ve bütçe bütün kanallarda ortaktır. Değişiklik bir sonraki üretimde geçerli olur.</p>
+    </div>
+    <div id="karsAlan">
+      <label>🧩 Hangi kalıplarda video yapılsın? <span class="ince">(hepsi işaretliyse karışık; her kalıp YouTube'da ayrı bir seri / oynatma listesi)</span></label>
+      ${KARS_KALIP.map(([k, ad, t]) => `<label style="font-weight:normal;margin:4px 0"><input type="checkbox" style="width:auto" data-kkalip="${k}" ${!(a.KARS_KALIP_ACIK || []).length || a.KARS_KALIP_ACIK.includes(k) ? "checked" : ""}> <b>${esc(ad)}</b> <span class="ince">${esc(t)}</span></label>`).join("")}
+      <p class="ince">Art arda aynı kalıp gelmez. Hangisinin daha çok izlendiğini İstatistik'te görürsün; sistem de konu seçerken buna bakar.</p>
     </div>
     <div id="hikayeAlan">
       <label>⏱️ Hikâye videosu süresi (sn)</label><input type="number" id="hikayeSure" min="1" value="${esc(a.HIKAYE_SURE || 35)}">
@@ -1311,20 +1344,20 @@ async function ayarlar() {
     <label>📚 Kanalın konu alanları (her satır bir alan)</label>
     <p class="ince">Kanalın "menüsü": her zaman ilgi çeken (kalıcı) konular bu alanlardan seçilir. Alan eklersen kanal oraya da açılır.</p>
     <textarea id="kategoriler">${esc(a.KATEGORILER.join("\n"))}</textarea>
-    <label>📰 Güncel haber günleri — o gün son video internette bulunan son bilim haberinden olur</label>
+    <div id="bilimHaber"><label>📰 Güncel haber günleri — o gün son video internette bulunan son bilim haberinden olur</label>
     <div class="gunler">${GUN_ADLARI.map((g, i) => `<label><input type="checkbox" data-gun="${i}" ${trendGunleri.includes(i) ? "checked" : ""}>${g}</label>`).join("")}</div>
     <p class="ince">Hiçbir gün işaretlemezsen internette haber aranmaz, bütün videolar kalıcı konulardan olur (daha ucuz).</p>
-    <label><input type="checkbox" id="talep" ${a.TALEP_KONTROLU !== false ? "checked" : ""}> 📈 Talep kontrolü: kalıcı konularda 3 kat aday üret, YouTube'da benzer Türkçe Shorts'ların izlenmesine bak, en çok izlenenleri seç</label>
+    <label><input type="checkbox" id="talep" ${a.TALEP_KONTROLU !== false ? "checked" : ""}> 📈 Talep kontrolü: kalıcı konularda 3 kat aday üret, YouTube'da benzer Türkçe Shorts'ların izlenmesine bak, en çok izlenenleri seç</label></div>
     </div>
     <label>${a.KANAL_TURU === "hikaye" ? "📝 Hikâye seçim talimatın (isteğe bağlı)" : "📝 Konu talimatın (isteğe bağlı)"}</label>
     <p class="ince">${a.KANAL_TURU === "hikaye" ? "Hikâye seçerken uygulanacak <b>kural</b>, en önceliklidir." : "Alan değil, <b>kural</b>: konu seçerken bütün konulara (güncel haberler dahil) uygulanır ve en önceliklidir."}</p>
-    <textarea id="konuNotu" placeholder="${a.KANAL_TURU === "hikaye" ? "ör. Daha çok Nasreddin Hoca anlat, hüzünlü hikâyelerden kaçın, hayvan hikâyelerine ağırlık ver" : "ör. Uzay ve antik uygarlıklara ağırlık ver, hastalık konularından kaçın"}">${esc(a.KONU_NOTU || "")}</textarea>
+    <textarea id="konuNotu" placeholder="${a.KANAL_TURU === "hikaye" ? "ör. Daha çok Nasreddin Hoca anlat, hüzünlü hikâyelerden kaçın, hayvan hikâyelerine ağırlık ver" : a.KANAL_TURU === "karsilastirma" ? "ör. Para ve uzay konularına ağırlık ver, savaş konularından kaçın" : "ör. Uzay ve antik uygarlıklara ağırlık ver, hastalık konularından kaçın"}">${esc(a.KONU_NOTU || "")}</textarea>
     <label>${a.KANAL_TURU === "hikaye" ? "🎯 Anlatılmasını istediğin hikâyeler (her satır bir hikâye)" : "🎯 Yapılmasını istediğin belirli konular (her satır bir konu)"}</label>
     <p class="ince">Sıradaki üretimde önce bunlar girer, yapılanlar listeden silinir. Hemen istiyorsan Videolar → ⚡ Yeni video yaptır.</p>
-    <textarea id="ozelKonular" placeholder="${a.KANAL_TURU === "hikaye" ? "ör. Nasreddin Hoca – Kazan doğurdu" : "ör. Çatalhöyük'te 9000 yıllık evler neden kapısızdı?"}">${esc((a.OZEL_KONULAR || []).join("\n"))}</textarea>
+    <textarea id="ozelKonular" placeholder="${a.KANAL_TURU === "hikaye" ? "ör. Nasreddin Hoca – Kazan doğurdu" : a.KANAL_TURU === "karsilastirma" ? "ör. 1 milyar lira üst üste konsa ne kadar yükselir?" : "ör. Çatalhöyük'te 9000 yıllık evler neden kapısızdı?"}">${esc((a.OZEL_KONULAR || []).join("\n"))}</textarea>
     <label>✍️ Senaryo talimatın (isteğe bağlı)</label>
     <p class="ince">Konu değil, <b>anlatım</b>: videoda söylenen metinlere, açılış cümlesine, başlık ve açıklamaya uygulanır, en önceliklidir.</p>
-    <textarea id="senaryoNotu" placeholder="${a.KANAL_TURU === "hikaye" ? "ör. Dersi sonda tek cümleyle söyle, daha çok diyalog olsun, sonu biraz hüzünlü bitsin" : "ör. Daha bilgilendirici ve mantıklı ol, abartma; her videoda bir 'neden' açıklaması olsun"}">${esc(a.SENARYO_NOTU || "")}</textarea>
+    <textarea id="senaryoNotu" placeholder="${a.KANAL_TURU === "hikaye" ? "ör. Dersi sonda tek cümleyle söyle, daha çok diyalog olsun, sonu biraz hüzünlü bitsin" : a.KANAL_TURU === "karsilastirma" ? "ör. Daha esprili ol, her videoda Türkiye'den bir kıyas olsun" : "ör. Daha bilgilendirici ve mantıklı ol, abartma; her videoda bir 'neden' açıklaması olsun"}">${esc(a.SENARYO_NOTU || "")}</textarea>
   </div>
 
   <div class="kart" id="a_ses"><h3>🎙️ Ses</h3>
@@ -1431,6 +1464,7 @@ async function ayarlar() {
   </div>
 
   <div class="kart" id="a_gorunum"><h3>🎬 Görünüm ve kanal kimliği</h3>
+    <p class="ince" id="karsGorunumNot">📊 Görünüm her videoda aynı kanal temasıdır: renkler, skor tablosu, kelime kelime altyazı ve altta yürüyen salyangoz. Şekilleri kendi programımız çizer; ayar gerekmez.</p>
     <p class="ince" id="hikayeGorunumNot">📖 Hikâye kanalında altyazı sade ve zarif (normal harf, altın vurgu), geçişler yumuşak kararma, müzik huzurlu/masalsı; renk ve yer her videoda aynı kalır (kanal kimliği).</p>
     <div id="bilimStil">
     <label><input type="checkbox" id="cesit" ${a.GORSEL_CESITLILIK ? "checked" : ""}> Her videoda farklı stil (vurgu rengi, altyazı yeri, karartma ±%6, geçiş, ekrandaki kelime sayısı)</label>
@@ -1445,7 +1479,7 @@ async function ayarlar() {
           `<label style="font-weight:normal;white-space:nowrap;margin:0"><input type="checkbox" data-stil="${tur}" value="${k}" ${!izinli.length || izinli.includes(k) ? "checked" : ""} style="width:auto"> ${y}</label>`).join("")}</div>`;
       }).join("")}</div>
     </div>
-    <label><input type="checkbox" id="seriEt" ${a.SERI_ETIKETI ? "checked" : ""}> Videonun üstünde seri adı ve bölüm numarası</label>
+    <label data-kars-gizle><input type="checkbox" id="seriEt" ${a.SERI_ETIKETI ? "checked" : ""}> Videonun üstünde seri adı ve bölüm numarası</label>
     <label><input type="checkbox" id="muzik" ${a.FON_MUZIGI ? "checked" : ""}> Fon müziği + efektler</label>
     <label>Müzik seviyesi: <b id="mVal">${Math.round(a.MUZIK_SESI * 100)}%</b></label>
     <input type="range" id="muzikSes" min="4" max="40" value="${Math.round(a.MUZIK_SESI * 100)}">
@@ -1587,10 +1621,10 @@ async function ayarlar() {
         ? document.querySelectorAll("[data-gun]:checked").length : (a.TREND_GUNLERI || []).length});
     const ta = tahminAyar();
     const pAd = {ekonomik: "Ekonomik", dengeli: "Dengeli", kalite: "Kalite"}[ta.profil] || ta.profil;
-    if ($("#profilOzet")) $("#profilOzet").innerHTML = `▶ <b>${esc(pAd)}</b> seviyesinde: senaryo <b>${esc(modelAdi(varsayilanModel("senaryo", ta.profil)))}</b>` +
-      (ta.profil === "kalite" ? " (derin düşünür)" : "") + (a.KANAL_TURU === "hikaye" ? "" : `, doğrulama <b>${esc(modelAdi(varsayilanModel("dogrulama", ta.profil)))}</b>`) +
+    if ($("#profilOzet")) $("#profilOzet").innerHTML = `▶ <b>${esc(pAd)}</b> seviyesinde: ${a.KANAL_TURU === "karsilastirma" ? "" : `senaryo <b>${esc(modelAdi(varsayilanModel("senaryo", ta.profil)))}</b>`}` +
+      (ta.profil === "kalite" ? " (derin düşünür)" : "") + (a.KANAL_TURU === "hikaye" ? "" : `${a.KANAL_TURU === "karsilastirma" ? "rakam kontrolü" : ", doğrulama"} <b>${esc(modelAdi(varsayilanModel("dogrulama", ta.profil)))}</b>`) +
       ". Bir işe kendi modelini seçtiysen o işte seçtiğin model çalışır.";
-    $("#gorevler").innerHTML = Object.entries(a.KANAL_TURU === "hikaye" ? GOREVLER_HIKAYE : GOREVLER).map(([k, ad]) => {
+    $("#gorevler").innerHTML = Object.entries(a.KANAL_TURU === "karsilastirma" ? GOREVLER_KARS : a.KANAL_TURU === "hikaye" ? GOREVLER_HIKAYE : GOREVLER).map(([k, ad]) => {
       const l = [[ "", `Varsayılan → ${modelAdi(varsayilanModel(k, ta.profil))}`], ...secenekler.slice(1), ...(KAPATILABILIR.has(k) ? [["kapali", "⛔ Yapma (bu iş kapalı)"]] : [])];
       if (gorevSecim[k] && !l.some(([v]) => v === gorevSecim[k])) l.push([gorevSecim[k], gorevSecim[k] + " (listede yok)"]);
       return `<label>${esc(ad)}${k === "guncel_konular" ? ' <span class="ince">(hangi günler: 🧠 İçerik → haber günleri)</span>' : KAPATILABILIR.has(k) ? "" : ' <span class="ince">(zorunlu)</span>'}</label>
@@ -1690,9 +1724,13 @@ async function ayarlar() {
   const sesCiz = () => { const m = $("#motor").value;
     $("#sesEk").style.display = m === "ek" ? "" : "none"; $("#sesEl").style.display = m === "elevenlabs" ? "" : "none"; };
   $("#motor").onchange = sesCiz; sesCiz();
-  const turCiz = () => { const h = $("#kanalTuru").value === "hikaye";
-    ["#hikayeAlan", "#sesHikaye", "#hikayeGoruntu", "#hikayeGorunumNot"].forEach(x => $(x).style.display = h ? "" : "none");
-    ["#bilimKonu", "#bilimGoruntu", "#bilimStil", "#bilimSure"].forEach(x => $(x).style.display = h ? "none" : ""); };
+  const turCiz = () => { const t = $("#kanalTuru").value;
+    const goster = (l, acik) => l.forEach(x => $(x).style.display = acik ? "" : "none");
+    goster(["#hikayeAlan", "#sesHikaye", "#hikayeGoruntu", "#hikayeGorunumNot"], t === "hikaye");
+    goster(["#karsAlan", "#karsGorunumNot"], t === "karsilastirma");
+    goster(["#bilimHaber", "#bilimGoruntu", "#bilimStil", "#bilimSure"], t === "bilim");
+    goster(["#bilimKonu"], t !== "hikaye");
+    goster(["#a_goruntu", "[href='#a_goruntu']"], t !== "karsilastirma"); };
   turCiz();
   // 🎨 Anlatım biçimi düzenleyici (kalıp / ton / kapanış): işaretle, tarifini değiştir, kendi biçimini ekle
   const bicim = {};
@@ -1733,14 +1771,13 @@ async function ayarlar() {
     bicim._oku = oku;
   };
   bicimCiz();
-  $("#kanalDegis").onclick = async e => {
-    const hedef = e.target.dataset.hedef;
-    if (!confirm(hedef === "bilim" ? "Bilim kanalına geri dönülsün mü? Hikâye ayarların saklanır, bilim ayarların geri gelir." :
-      "Hikâye kanalına geçilsin mi? Bilim ayarların saklanır, sonra tek tuşla geri dönebilirsin.")) return;
+  document.querySelectorAll("[data-kanal]").forEach(b => b.onclick = async e => {
+    const hedef = e.target.dataset.kanal;
+    if (!confirm(`${KANAL_ADLARI[hedef]}na geçilsin mi?\n\nŞu anki ayarların saklanır, sonra tek tuşla geri dönebilirsin. Bir sonraki üretimde geçerli olur.`)) return;
     e.target.disabled = true;
-    try { await kanalDegistir(hedef); bildir("✅ Kanal değişti. Bir sonraki üretim bu kanalın ayarlarıyla yapılır.", 5000); AYAR_VID = {...AYAR_VID, KANAL_TURU: hedef}; ayarlar(); }
+    try { await kanalDegistir(hedef); bildir("✅ Kanal değişti. Bir sonraki üretim bu kanalın ayarlarıyla yapılır.", 5000); ayarlar(); }
     catch (x) { bildir("❌ " + x.message, 6000); e.target.disabled = false; }
-  };
+  });
   const kelimeCiz = () => { const c = $("#cesit").checked; $("#aKelime").disabled = c; $("#stilKutu").style.opacity = c ? 1 : 0.4;
     $("#aKelimeNot").textContent = c ? "(farklı stil açıkken her videoda 2-3)" : ""; };
   $("#cesit").addEventListener("change", kelimeCiz); kelimeCiz();
@@ -1815,6 +1852,8 @@ async function ayarlar() {
       YUKLEME_ONCEDEN_SAAT: +$("#onceden").value, URETIM_RITMI: $("#ritim").value,
       KATEGORILER: $("#kategoriler").value.split("\n").map(x => x.trim()).filter(Boolean),
       KONU_NOTU: $("#konuNotu").value.trim(), TALEP_KONTROLU: $("#talep").checked, SENARYO_NOTU: $("#senaryoNotu").value.trim(), GORSEL_NOTU: $("#gorselNotu").value.trim(), ANIMASYON_STILI: $("#animStil").value.trim() || VARSAYILAN_AYARLAR.ANIMASYON_STILI, ANIMASYON_VARSAYILAN: $("#animVarsayilan").checked,
+      KARS_KALIP_ACIK: (() => { const l = [...document.querySelectorAll("[data-kkalip]:checked")].map(x => x.dataset.kkalip);
+        return l.length === KARS_KALIP.length ? [] : l; })(),
       KANAL_TURU: $("#kanalTuru").value, HIKAYE_STILI: $("#hikayeStil").value.trim() || VARSAYILAN_AYARLAR.HIKAYE_STILI, HIKAYE_CIZIM_MODELI: $("#hikayeModel").value, HIKAYE_KONTROL_ESIK: say("#hEsik", 7), HIKAYE_YENIDEN_CIZIM: say("#hYeniden", 4),
       HIKAYE_YENIDEN_BUTCE: say("#hButce", 20), HIKAYE_ACIL_HAK: say("#hAcil", 4), HIKAYE_KALITE_HAK: say("#hGuclu", 3), HIKAYE_GUCLU_ESIK: say("#hGucluEsik", 3), HIKAYE_KALITE_YEDEK: true,
       HIKAYE_YAYIN_ESIGI: +$("#hYayinEsik").value, HIKAYE_HAREKET: $("#hHareket").value, HIKAYE_PALET_MODU: $("#hPalet").value, HIKAYE_TAS_BOYUTU: $("#hTas").value,
@@ -1857,6 +1896,7 @@ async function ayarlar() {
     yeni.HOOK_BOYUT = sinirla(yeni.HOOK_BOYUT, VARSAYILAN_AYARLAR.HOOK_BOYUT);
     yeni.HOOK_SURE = sinirla(yeni.HOOK_SURE, VARSAYILAN_AYARLAR.HOOK_SURE);
     if (!yeni.KATEGORILER.length) return bildir("En az bir kategori olmalı.");
+    if (yeni.KANAL_TURU === "karsilastirma" && !document.querySelector("[data-kkalip]:checked")) return bildir("🧩 En az bir video kalıbı işaretli olmalı.");
     if (yeni.KANAL_TURU === "hikaye" && !document.querySelector("[data-hseri]:checked")) return bildir("📺 En az bir hikâye serisi işaretli olmalı.");
     for (const [tur, [, , , baslik]] of Object.entries(BICIMLER))
       if (!document.querySelector(`[data-bacik="${tur}"]:checked`)) return bildir(`${baslik}: en az bir tane işaretli olmalı.`);
@@ -1898,7 +1938,8 @@ async function ayarlar() {
 // ─────────────────────────────────────────
 // 📖 Hikâye performansı: hikaye.performans_tablosu() ile aynı hesap (izlenme 7 günlük karşılığa çevrilir)
 function hikayePerformansi(perf, plan) {
-  const p = {}; (plan || []).forEach(v => { if (v.youtube_id && v.tur === "hikaye") p[v.youtube_id] = v; });
+  const tur = karsKanali() ? "karsilastirma" : "hikaye", kars = tur === "karsilastirma";
+  const p = {}; (plan || []).forEach(v => { if (v.youtube_id && v.tur === tur) p[v.youtube_id] = v; });
   const satir = [];
   for (const v of (perf && perf.videolar) || []) {
     const x = p[v.youtube_id]; if (!x) continue;
@@ -1906,6 +1947,7 @@ function hikayePerformansi(perf, plan) {
     if (!(yas >= 2)) continue;
     satir.push({...x, izl: (v.izlenme || 0) * 7 / Math.min(Math.max(yas, 2), 7), yuzde: v.izlenme_yuzdesi, pay: v.paylasim || 0});
   }
+  if (!satir.length && kars) return `<div class="kart"><h3>📊 Karşılaştırma performansı</h3><p class="alt">Henüz ölçülmüş karşılaştırma videosu yok (videolar 2 günlük olunca sayılır).</p></div>`;
   if (!satir.length) return hikayeKanali() ? `<div class="kart"><h3>📖 Hikâye performansı</h3><p class="alt">Henüz ölçülmüş hikâye videosu yok (videolar 2 günlük olunca sayılır).
     En az 3 video olunca sistem bu tabloya göre seçim yapmaya başlar.</p></div>` : "";
   const grup = (alan, ad) => {
@@ -1917,10 +1959,13 @@ function hikayePerformansi(perf, plan) {
     if (!l.length) return "";
     const enIyi = l[0][2] || 1;
     return `<h4 style="margin-top:12px">${ad}</h4>` + l.map(([k, n, izl, y, pay]) => `<div style="margin-top:6px"><div class="satir">
-      <span>${esc(alan === "seri" ? k : bicimAdi(alan, k))} <span class="ince">(${n} video)</span></span>
+      <span>${esc(alan === "seri" ? k : kars ? karsAdi(k) : bicimAdi(alan, k))} <span class="ince">(${n} video)</span></span>
       <span style="text-align:right">~${Math.round(izl)} izl/hafta · %${y.toFixed(0)} · ${pay.toFixed(1)} paylaşım</span></div>
       <div class="cubuk"><i style="width:${100 * izl / enIyi}%"></i></div></div>`).join("");
   };
+  if (kars) return `<div class="kart"><h3>📊 Karşılaştırma performansı</h3>
+    <p class="ince">${satir.length} video · izlenme 7 günlük karşılığa çevrilmiş ORTANCA · % = videonun ortalama ne kadarı izlendi. Sistem yeni konu seçerken izlenmelere bakar.</p>
+    ${grup("kalip", "🧩 Video kalıbı")}</div>`;
   return `<div class="kart"><h3>📖 Hikâye performansı</h3>
     <p class="ince">${satir.length} hikâye videosu · izlenme 7 günlük karşılığa çevrilmiş ORTANCA (tek viral video tabloyu yanıltmasın) · % = videonun ortalama ne kadarı izlendi.
       ${satir.length < 3 ? "En az 3 video olunca sistem seçimlerde bu tabloyu kullanır." : `Sistem seçimlerde bunu kullanıyor (${{dengeli: "dengeli", agresif: "agresif", kapali: "kapalı"}[vAyar("HIKAYE_OGRENME")] || "dengeli"}).`}</p>
@@ -1948,6 +1993,7 @@ function cizimOgrenmesi(rehber, plan) {
 }
 async function istatistik() {
   $("#ana").innerHTML = `<p class="alt">Yükleniyor…</p>`;
+  ayarYukle(await dosyaOku("ayarlar.json", {}));
   const [perf, maliyet, st, hPlan] = await Promise.all([dosyaOku("performans.json", null), dosyaOku("maliyet.json", []),
                                                  dosyaOku("strateji.json", null), dosyaOku("haftalik_plan.json", [])]);
   const simdi = Date.now(), gun = 864e5;
@@ -2134,12 +2180,13 @@ const STIL_TURLERI = {
   zoom: ["🔍 Fotoğraf zoom yönü", [["iceri", "İçeri"], ["disari", "Dışarı"]]],
 };
 const stilAdi = (tur, k) => ((STIL_TURLERI[tur] || [, []])[1].find(x => x[0] === k) || [, k])[1];
-const ONERI_ADLARI = {STIL_TERCIHLERI: "🎬 Görsel stil", KARARTMA: "🌑 Görüntü karartma",KONU_NOTU: "📝 Konu talimatı", SENARYO_NOTU: "✍️ Senaryo talimatı", GORSEL_NOTU: "🎨 Görsel talimatı", ANIMASYON_STILI: "🎬 Animasyon çizim stili",
+const ONERI_ADLARI = {KARS_KALIP_ACIK: "🧩 Açık video kalıpları", STIL_TERCIHLERI: "🎬 Görsel stil", KARARTMA: "🌑 Görüntü karartma",KONU_NOTU: "📝 Konu talimatı", SENARYO_NOTU: "✍️ Senaryo talimatı", GORSEL_NOTU: "🎨 Görsel talimatı", ANIMASYON_STILI: "🎬 Animasyon çizim stili",
   KATEGORILER: "📚 Konu alanları", OZEL_KONULAR: "🎯 Belirli konular", TREND_GUNLERI: "📰 Güncel haber günleri",
   GUNLUK_SURE: "⏱️ Günlük video süresi", HIKAYE_SURE: "⏱️ Hikâye süresi", HIKAYE_STILI: "🪟 Hikâye çizim stili", HIKAYE_SERI_ACIK: "📺 Açık hikâye serileri", HIKAYE_KALIP_ACIK: "🧩 Açık anlatım kalıpları", HIKAYE_TON_ACIK: "🎭 Açık tonlar", HIKAYE_KAPANIS_ACIK: "🎬 Açık kapanışlar", YAYINLANMA_SAATLERI: "🕐 Yayın saatleri", UYGUNLUK_KONTROLU: "🔍 Görüntü uygunluk kontrolü"};
 const oneriDeger = (alan, d) => alan === "STIL_TERCIHLERI" ? (d && d.tur ? `${STIL_TURLERI[d.tur][0]}: sadece ${d.secenekler.map(k => stilAdi(d.tur, k)).join(", ")}`
     : Object.entries(d || {}).filter(([, v]) => (v || []).length).map(([t, v]) => `${STIL_TURLERI[t][0]}: ${v.map(k => stilAdi(t, k)).join(", ")}`).join(" · ") || "hepsi karışık") :
   alan === "KARARTMA" ? `%${Math.round(+d * 100)}` : alan === "TREND_GUNLERI" ? (d.length ? d.map(i => GUN_ADLARI[i]).join(", ") : "hiç") :
+  alan === "KARS_KALIP_ACIK" ? (d.length ? d.map(karsAdi).join(", ") : "hepsi") :
   alan === "HIKAYE_SERI_ACIK" ? (d.length ? d.join(", ") : "hepsi") :
   alan === "HIKAYE_KALIP_ACIK" || alan === "HIKAYE_TON_ACIK" || alan === "HIKAYE_KAPANIS_ACIK" ?
     (d.length ? d.map(k => bicimAdi({HIKAYE_KALIP_ACIK: "kalip", HIKAYE_TON_ACIK: "ton", HIKAYE_KAPANIS_ACIK: "kapanis"}[alan], k)).join(", ") : "hepsi") : ["GUNLUK_SURE", "HIKAYE_SURE"].includes(alan) ? (d >= 60 ? (d / 60 + " dk").replace(".", ",") : d + " sn") : Array.isArray(d) ? d.join(", ") : String(d);
@@ -2179,6 +2226,7 @@ async function oneriSeridi() {
   try {
     const [st, ayar] = await Promise.all([dosyaOku("strateji.json", null), dosyaOku("ayarlar.json", {})]);
     const kararlar = ayar.ONERI_KARARLARI || {};
+    if (st && st.kanal_turu && st.kanal_turu !== (ayar.KANAL_TURU || "bilim")) { $("#oneriSerit").innerHTML = ""; return; }   // başka kanal türünün önerileri
     const bekleyen = ((st && st.oneriler) || []).filter(o => !kararlar[o.id]);
     const fk = ayar.FIKIR_KARARLARI || {};
     const fikirler = ((st && st.yeni_fikirler) || []).filter(f => !fk[f.id]);
