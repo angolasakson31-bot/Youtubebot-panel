@@ -595,7 +595,9 @@ const hikayeKanali = () => vAyar("KANAL_TURU") === "hikaye";
 const KARS_KALIP = [["yaris", "🏁 Kim Daha Hızlı?", "yarış: hız ya da aynı sürede gidilen yol"], ["boyut", "📏 Ne Kadar Büyük?", "yan yana gerçek ölçekte boylar"],
   ["derinlik", "🌊 Ne Kadar Uzakta?", "derine iniş ya da göğe yükseliş"], ["terazi", "⚖️ Kaç Tane Eder?", "dev terazide ağırlık"],
   ["sayac", "🪙 Üst Üste Koysak", "para, süre, miktar yığını"], ["siralama", "🏆 En'lerin Sıralaması", "sondan birinciye geri sayım"],
-  ["sicaklik", "🌡️ Ne Kadar Sıcak?", "dev termometre, sahne alev alır"], ["ses", "🔊 Ne Kadar Gürültülü?", "hoparlör ve ses dalgaları"]];
+  ["sicaklik", "🌡️ Ne Kadar Sıcak?", "dev termometre, sahne alev alır"], ["ses", "🔊 Ne Kadar Gürültülü?", "hoparlör ve ses dalgaları"],
+  ["kapisma", "🥊 Kim Kazanır?", "iki rakip 5 turda kapışır"], ["olsaydi", "🔄 Ya Olsaydı?", "insan hayvan gücü alsaydı"],
+  ["vucut", "🫀 Vücudunda Ne Oluyor?", "organ organ şaşırtıcı sayılar"]];
 const karsKanali = () => vAyar("KANAL_TURU") === "karsilastirma";
 const karsAdi = k => (KARS_KALIP.find(x => x[0] === k) || [, k])[1];
 const KANAL_ADLARI = {karsilastirma: "📊 Karşılaştırma kanalı", hikaye: "📖 Hikâye kanalı", bilim: "🔬 Bilim / gizem kanalı"};
