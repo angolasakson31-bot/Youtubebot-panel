@@ -2145,7 +2145,7 @@ async function isler() {
 const SAYFALAR = {videolar, izlenmeler, ayarlar, istatistik, izin, isler};
 // 👁️ İzlenmeler (23 Aralık 2026): izlenme.json'u izlenme.py yazar; sayfa açılınca ve 🔄 ile yenilenir (yapay zekâ yok, ücretsiz)
 const AGLAR = [["youtube", "▶️ YouTube", "#ff4e45"], ["tiktok", "🎵 TikTok", "#25f4ee"], ["instagram", "📸 Instagram", "#e1306c"]];
-const IZ_ESKI_DK = 15;      // bundan eskiyse sayfa açılınca kendiliğinden yenilenir
+const IZ_ESKI_DK = 3;       // bundan eskiyse sayfa açılınca kendiliğinden yenilenir
 let izBekle = null;         // sürmekte olan yenileme
 async function izlenmeler() {
   $("#ana").innerHTML = `<p class="alt">Yükleniyor…</p>`;
@@ -2171,7 +2171,7 @@ function izCiz(d) {
   }).join("")}</div>`;
   const hatali = AGLAR.filter(([k]) => (d.hatalar || {})[k]).map(a => a[1]);
   $("#ana").innerHTML = `
-  <div class="kart"><div class="satir"><span class="alt" id="izZaman">${izBekle ? "🔄 Sayılar alınıyor, yaklaşık 1 dakika…" : d.zaman ? "Güncellendi: " + izNeZaman(d.zaman) : "Henüz veri yok"}</span>
+  <div class="kart"><div class="satir"><span class="alt" id="izZaman">${izBekle ? "🔄 Sayılar alınıyor, yaklaşık yarım dakika…" : d.zaman ? "Güncellendi: " + izNeZaman(d.zaman) : "Henüz veri yok"}</span>
     <button class="ana" id="izYenile" style="flex:0 0 auto" ${izBekle ? "disabled" : ""}>🔄 Yenile</button></div>
     ${hatali.length ? `<div class="uyari" style="margin-top:8px">${hatali.join(", ")} sayıları şu an alınamadı; eski sayılar görünüyor.</div>` : ""}</div>
   <div class="kart"><h3>🆕 Son 3 video</h3>${kolonlar(l => [...l].sort((a, b) => a.yayin < b.yayin ? 1 : -1).slice(0, 3), false)}</div>
@@ -2185,8 +2185,8 @@ function izYenile(eskiZaman) {
     let yeni = null, hata = "";
     try {
       await tetikle("izlenme.json", {}, "İzlenmeleri yenile");
-      for (let i = 0; i < 30 && !yeni; i++) {
-        await new Promise(c => setTimeout(c, i ? 6000 : 25000));
+      for (let i = 0; i < 55 && !yeni; i++) {
+        await new Promise(c => setTimeout(c, i ? 3000 : 20000));
         const d = await dosyaOku("izlenme.json", null);
         if (d && d.zaman && d.zaman !== eskiZaman) yeni = d;
       }
@@ -2197,7 +2197,7 @@ function izYenile(eskiZaman) {
     if (SEKME === "izlenmeler") izCiz(yeni || await dosyaOku("izlenme.json", null).catch(() => null));
   })();
   const z = $("#izZaman"), b = $("#izYenile");
-  if (z) z.textContent = "🔄 Sayılar alınıyor, yaklaşık 1 dakika…";
+  if (z) z.textContent = "🔄 Sayılar alınıyor, yaklaşık yarım dakika…";
   if (b) b.disabled = true;
 }
 
