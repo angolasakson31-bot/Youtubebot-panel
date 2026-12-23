@@ -1536,15 +1536,17 @@ async function ayarlar() {
     <div id="ttAlan">
       <h4>🎵 TikTok</h4>
       <label>TikTok'a gönderim</label>
-      <select id="ttMod">${secenek(a.TIKTOK_MOD || "kapali", [["kapali", "⛔ Kapalı"], ["taslak", "📥 Taslak (TikTok'ta bildirim gelir, sen Paylaş'a basarsın)"], ["otomatik", "🤖 Otomatik (izin varsa herkese açık, yoksa taslak)"]])}</select>
-      <p class="ince">Her gün YouTube'da yayına giren hikâye videosu, yayından sonra (~20:37) TikTok'a gönderilir. TikTok incelemesinden geçene kadar herkese açık paylaşım yapılamaz; "Otomatik" o zamana kadar taslak gönderir, inceleme bitince kendiliğinden doğrudan paylaşır. Sadece izni verdiğin günden sonraki videolar gider; eskileri elle at.</p>
+      <select id="ttMod">${secenek(a.TIKTOK_MOD || "kapali", [["kapali", "⛔ Kapalı"], ["buffer", "🤖 Buffer ile tam otomatik"], ["taslak", "📥 Taslak (TikTok'ta bildirim gelir, sen Paylaş'a basarsın)"], ["otomatik", "TikTok izniyle otomatik (TikTok onayı gerekir)"]])}</select>
+      <p class="ince">Buffer seçiliyken her video YouTube'dan 5 dakika sonra TikTok'ta kendiliğinden yayınlanır. Bağladıktan sonraki videolar gider. Videoyu reddedersen ya da saatini değiştirirsen TikTok'taki bekleyen gönderi de düzelir. TikTok'ta "yapay zekâ" etiketi açıktır (ses yapay zekâ).</p>
+      <button type="button" onclick="tiktokTetik({test: true}, 'TikTok hesap testi')">🧪 Bağlantıyı dene</button>
+      <button type="button" onclick="tiktokTetik({gonder: true}, 'TikTok sıradaki videoyu gönder')">📤 Bekleyenleri şimdi gönder</button>
+      <p class="ince">Buffer anahtarını yukarıdaki 🔑 listesine gir → burada "Buffer ile tam otomatik"i seç → 💾 Kaydet → 🧪 Bağlantıyı dene. Sonuç: İşler → "TikTok İzni".</p>
+      <details><summary class="alt">Buffer'sız yol (taslak, TikTok geliştirici uygulaması ister)</summary>
       <label>Client key (TikTok geliştirici uygulaması)</label>
       <input id="ttKey" autocomplete="off" placeholder="aw..." value="${esc(a.TIKTOK_CLIENT_KEY || "")}">
-      <p class="ince">Client secret'ı yukarıdaki 🔑 listesinde "TikTok · Client secret" satırına gir. Uygulamanın Redirect URI'si: <code>https://angolasakson31-bot.github.io/Youtubebot-panel/tiktok.html</code></p>
+      <p class="ince">Redirect URI: <code>https://angolasakson31-bot.github.io/Youtubebot-panel/tiktok.html</code></p>
       <button type="button" onclick="tiktokIzin()">🔗 TikTok izni ver</button>
-      <button type="button" onclick="tiktokTetik({test: true}, 'TikTok hesap testi')">🧪 Hesabı dene</button>
-      <button type="button" onclick="tiktokTetik({gonder: true}, 'TikTok sıradaki videoyu gönder')">📤 Sıradakini şimdi gönder</button>
-      <p class="ince">Önce client key'i yaz → 💾 Kaydet, sonra "TikTok izni ver". İzin verince bu panele dönülür ve izin otomatik kaydedilir (1-2 dk). Sonucu İşler sekmesinde "TikTok İzni" işinde görürsün.</p>
+      </details>
     </div>
     <details style="margin-top:12px"><summary><b>➕ Ek yapay zekâ sağlayıcıları</b> <span class="alt">(DeepSeek, Gemini, OpenRouter, Groq…)</span></summary>
       <ol class="alt">
@@ -1795,7 +1797,7 @@ async function ayarlar() {
     if (!d.kurulu) { $("#anahtarlar").innerHTML = `<div class="uyari">Kasa henüz kurulmadı. <b>İşler → 🔑 Anahtar testi</b>'ni bir kez çalıştır (1-2 dk), sonra bu sayfayı yenile.</div>`; return; }
     const saglayiciAdi = no => ((a.EK_SAGLAYICILAR || []).find(x => +x.yuva === no) || {}).ad;
     const satirlar = [["CLAUDE_API_KEY", "Claude (Anthropic)"], ["ELEVENLABS_API_KEY", "ElevenLabs"], ["PEXELS_API_KEY", "Pexels"],
-      ["PIXABAY_API_KEY", "Pixabay"], ["CLOUDFLARE_API_KEY", "Cloudflare (görsel) · 1. hesap"], ["CLOUDFLARE_API_KEY_2", "Cloudflare (görsel) · 2. hesap"], ["GEMINI_API_KEY", "Google Gemini (yedek çizici)"], ["TIKTOK_CLIENT_SECRET", "TikTok · Client secret"], ...[1, 2, 3].map(n => [`EK_API_KEY_${n}`, `Sağlayıcı ${n}${saglayiciAdi(n) ? " · " + saglayiciAdi(n) : ""}`])];
+      ["PIXABAY_API_KEY", "Pixabay"], ["CLOUDFLARE_API_KEY", "Cloudflare (görsel) · 1. hesap"], ["CLOUDFLARE_API_KEY_2", "Cloudflare (görsel) · 2. hesap"], ["GEMINI_API_KEY", "Google Gemini (yedek çizici)"], ["BUFFER_API_KEY", "Buffer (TikTok paylaşımı)"], ["TIKTOK_CLIENT_SECRET", "TikTok · Client secret (sadece taslak yolu)"], ...[1, 2, 3].map(n => [`EK_API_KEY_${n}`, `Sağlayıcı ${n}${saglayiciAdi(n) ? " · " + saglayiciAdi(n) : ""}`])];
     $("#anahtarlar").innerHTML = satirlar.map(([ad, etiket]) => {
       const var_ = d.adlar.includes(ad);
       return `<div style="margin:10px 0"><div><b>${esc(etiket)}</b> <span class="rozet ${var_ ? "onay" : ""}">${var_ ? "✅ panelden eklendi" : "GitHub secret'ı (varsa)"}</span></div>
