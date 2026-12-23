@@ -661,7 +661,7 @@ async function kanalDegistir(hedef) {
   await dosyaYaz(`kanal_profilleri/${cur}.json`, simdiki, `Panel: ${cur} kanalının ayarları saklandı`);
   const yeni = {...(saklanan && typeof saklanan === "object" ? saklanan : simdiki)};
   for (const k of ORTAK_AYARLAR) { if (k in simdiki) yeni[k] = simdiki[k]; else delete yeni[k]; }
-  if (!saklanan && hedef === "karsilastirma") Object.assign(yeni, {YAYINLANMA_SAATLERI: ["12:00", "20:00"], YUKLEME_ONCEDEN_SAAT: 30, KONU_NOTU: "", SENARYO_NOTU: "", OZEL_KONULAR: [], TREND_GUNLERI: []});
+  if (!saklanan && hedef === "karsilastirma") Object.assign(yeni, {YAYINLANMA_SAATLERI: ["12:00", "19:00"], YUKLEME_ONCEDEN_SAAT: 30, KONU_NOTU: "", SENARYO_NOTU: "", OZEL_KONULAR: [], TREND_GUNLERI: []});
   if (!saklanan && hedef === "hikaye") Object.assign(yeni, {YAYINLANMA_SAATLERI: ["20:00"], KONU_NOTU: "", SENARYO_NOTU: "", OZEL_KONULAR: []});
   yeni.KANAL_TURU = hedef;
   await dosyaYaz("ayarlar.json", yeni, `Panel: kanal türü → ${hedef}`);
