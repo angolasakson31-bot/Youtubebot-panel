@@ -6,6 +6,18 @@
 <meta name="theme-color" content="#0f1115">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>YouTubeBot Panel</title>
+<script>
+// 📲 ?izlenme = ana ekran ikonuyla açılan sade izlenme sayfası (sekmeler gizli)
+const TEK_IZLENME = new URLSearchParams(location.search).has("izlenme");
+let KURULUM = null;
+if (TEK_IZLENME) {
+  document.title = "İzlenmeler";
+  document.documentElement.classList.add("tekiz");
+  for (const [rel, href] of [["manifest", "izlenme.webmanifest"], ["icon", "izlenme-192.png"], ["apple-touch-icon", "izlenme-192.png"]])
+    document.head.append(Object.assign(document.createElement("link"), {rel, href}));
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); KURULUM = e; });
+}
+</script>
 <style>
 :root{
   --bg:#0f1115;--kart:#181b22;--kart2:#20242d;--cizgi:#2c313c;--yazi:#e8eaef;--soluk:#9aa1ad;
@@ -68,6 +80,7 @@ a{color:var(--mavi)}
 .iz b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
 .iz span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:1.3;margin-top:2px}
 .iz small{display:block;color:var(--soluk);font-size:11px;margin-top:3px}
+  .tekiz #sekmeler{display:none!important}.tekiz body{padding-bottom:24px}
   body.kars [data-kars-gizle] { display: none !important; }
 </style>
 </head>
@@ -2148,7 +2161,8 @@ const AGLAR = [["youtube", "▶️ YouTube", "#ff4e45"], ["tiktok", "🎵 TikTok
 const IZ_ESKI_DK = 3;       // bundan eskiyse sayfa açılınca kendiliğinden yenilenir
 let izBekle = null;         // sürmekte olan yenileme
 async function izlenmeler() {
-  $("#ana").innerHTML = `<p class="alt">Yükleniyor…</p>`;
+  let son = null; try { son = JSON.parse(localStorage.getItem("ytb_izlenme")); } catch (e) {}
+  if (son) izCiz(son); else $("#ana").innerHTML = `<p class="alt">Yükleniyor…</p>`;   // son sayılar hemen görünsün
   const d = await dosyaOku("izlenme.json", null);
   if (SEKME !== "izlenmeler") return;
   izCiz(d);
@@ -2160,6 +2174,8 @@ function izNeZaman(z) {
 }
 function izCiz(d) {
   d = d || {};
+  if (d.zaman) try { localStorage.setItem("ytb_izlenme", JSON.stringify(d)); } catch (e) {}
+  const kurulu = matchMedia("(display-mode: standalone)").matches;
   const sayi = n => n == null ? "—" : n.toLocaleString("tr-TR");
   const kutu = (v, sira) => `<a class="iz" href="${esc(/^https:/.test(v.link || "") ? v.link : "#")}" target="_blank" rel="noopener">
       <b>${sira ? `<span style="display:inline;color:var(--soluk);font-size:12px">${sira}.</span> ` : ""}${sayi(v.izlenme)}</b>
@@ -2176,9 +2192,18 @@ function izCiz(d) {
     ${hatali.length ? `<div class="uyari" style="margin-top:8px">${hatali.join(", ")} sayıları şu an alınamadı; eski sayılar görünüyor.</div>` : ""}</div>
   <div class="kart"><h3>🆕 Son 3 video</h3>${kolonlar(l => [...l].sort((a, b) => a.yayin < b.yayin ? 1 : -1).slice(0, 3), false)}</div>
   <div class="kart"><h3>🏆 En çok izlenen 10 video</h3>${kolonlar(l => l.filter(v => v.izlenme != null).sort((a, b) => b.izlenme - a.izlenme).slice(0, 10), true)}</div>
-  <p class="ince">Videoya dokununca o uygulamada açılır. TikTok ve Instagram'da sistemin paylaştığı videolar sayılır.</p>`;
+  <p class="ince">Videoya dokununca o uygulamada açılır. TikTok ve Instagram'da sistemin paylaştığı videolar sayılır.</p>
+  <div class="butonlar">${kurulu ? "" : `<button id="izEkle">📲 Ana ekrana ikon ekle</button>`}${TEK_IZLENME ? `<a class="btn" href="./">🎬 Tüm panel</a>` : ""}</div>`;
+  if (!kurulu) $("#izEkle").onclick = izIkonEkle;
   $("#izYenile").onclick = () => izYenile(d.zaman);
 }
+async function izIkonEkle() {
+  if (!TEK_IZLENME) { location.href = "?izlenme"; return; }     // ikon hangi sayfadan eklenirse onu açar
+  if (KURULUM) { const k = KURULUM; KURULUM = null; k.prompt(); return; }
+  bildir("Tarayıcının ⋮ menüsüne dokun → “Ana ekrana ekle” (ya da “Uygulamayı yükle”) → Ekle.", 12000);
+}
+// İkonla açılmış sayfaya geri dönülünce sayılar eskidiyse kendiliğinden yenilensin
+document.addEventListener("visibilitychange", () => { if (TEK_IZLENME && TOKEN && !document.hidden && SEKME === "izlenmeler" && !izBekle) izlenmeler().catch(() => {}); });
 function izYenile(eskiZaman) {
   if (izBekle) return;
   izBekle = (async () => {
@@ -2398,6 +2423,7 @@ async function tiktokDonusIsle() {
 
 async function basla() {
   if (!TOKEN) return kurulumEkrani();
+  if (TEK_IZLENME) { $(".ust h1").textContent = "👁️ İzlenmeler"; return sekmeAc("izlenmeler"); }
   tiktokDonusIsle();
   $("#sekmeler").style.display = "";
   izinSeridi(); setInterval(izinSeridi, 10 * 60 * 1000);

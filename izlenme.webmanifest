@@ -1,0 +1,37 @@
+{
+ "id": "izlenme",
+ "name": "Salyaneye İzlenmeler",
+ "short_name": "İzlenmeler",
+ "lang": "tr",
+ "start_url": "./?izlenme",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0f1115",
+ "theme_color": "#0f1115",
+ "icons": [
+  {
+   "src": "izlenme-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "izlenme-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "izlenme-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "izlenme-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
