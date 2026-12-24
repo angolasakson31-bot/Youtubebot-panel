@@ -247,6 +247,10 @@ function cagriBuyuklugu(is, kayitlar) {
 // Bir iş için seçilen modelle aylık tahmini $ (null = hesaplanamadı)
 function aylikMaliyet(is, secim, ayar) {
   if (secim === "kapali") return 0;
+  if (is === "cizim_usta" && !secim) {       // iki model birden çalışır (Opus çizer, Sonnet bakar) → video başına gerçek harcamadan
+    const l = (ayar.kayitlar || []).filter(k => k.is === is && k.video), v = new Set(l.map(k => k.video)).size;
+    return (v >= 3 ? l.reduce((t, k) => t + (k.usd || 0), 0) / v : 0.08) * (ayar.saatSayisi || 2) * 30;
+  }
   const model = secim || (PROFIL_MODELLERI[ayar.profil] || PROFIL_MODELLERI.dengeli)[is] || VARSAYILAN_GOREV_MODELI[is];
   const f = modelFiyati(model, ayar.saglayicilar);
   if (!f) return null;
@@ -323,7 +327,7 @@ async function dosyaYaz(yol, icerik, mesaj) {
     const mevcut = await gh(`/repos/${DEPO}/contents/${yol}?ref=main&t=${Date.now()}`);
     const m = mevcut.status === 404 ? {} : await mevcut.json();
     let veri = icerik;
-    if (typeof icerik === "function") { let eski = {}; try { eski = JSON.parse(b64Coz(m.content)); } catch (e) {} veri = icerik(eski); }
+    if (typeof icerik === "function") { let eski = {}; try { eski = JSON.parse(b64Coz(m.content)); } catch (e) { if (m.sha) throw new Error("Dosya okunamadı, tekrar dene."); } veri = icerik(eski); }
     const metin = typeof veri === "string" ? veri : JSON.stringify(veri, null, 2);
     try {
       const r = await gh(`/repos/${DEPO}/contents/${yol}`, {method: "PUT",
@@ -331,7 +335,8 @@ async function dosyaYaz(yol, icerik, mesaj) {
       if (r.status === 404) throw new Error("Kaydedilemedi: GitHub anahtarının yazma izni yok.");
       return;
     } catch (e) {
-      if (![409, 422].includes(e.durum) || deneme >= 4) throw e;
+      if (![409, 422].includes(e.durum)) throw e;
+      if (deneme >= 4) throw new Error("Aynı anda başka bir kayıt yapılıyor, biraz sonra tekrar dene.");
       await new Promise(c => setTimeout(c, 700 * (deneme + 1)));
     }
   }
@@ -396,6 +401,10 @@ function modalKapat() { $("#modal").style.display = "none"; $("#modalIcerik").in
 $("#modal").addEventListener("click", e => { if (e.target.id === "modal" && (!MODAL_DOLU || confirm("Yazdıkların kaybolacak. Pencere kapansın mı?"))) modalKapat(); });
 $("#modal").addEventListener("input", () => MODAL_DOLU = true);
 $("#ana").addEventListener("input", () => { if (SEKME === "ayarlar") AYAR_DOLU = true; });
+$("#ana").addEventListener("click", e => {        // saat ekle / sil, sıralama okları gibi düğmeler de değişikliktir
+  const d = SEKME === "ayarlar" && e.target.closest("button");
+  if (d && (d.id === "saatEkle" || d.closest("#saatler") || "ky" in d.dataset || "ka" in d.dataset)) AYAR_DOLU = true;
+}, true);
 
 // ─────────────────────────────────────────
 //  KURULUM (token)
@@ -719,7 +728,7 @@ async function kanalDegistir(hedef) {
   if (!saklanan && hedef === "karsilastirma") Object.assign(yeni, {YAYINLANMA_SAATLERI: ["12:00", "19:00"], YUKLEME_ONCEDEN_SAAT: 30, KONU_NOTU: "", SENARYO_NOTU: "", OZEL_KONULAR: [], TREND_GUNLERI: []});
   if (!saklanan && hedef === "hikaye") Object.assign(yeni, {YAYINLANMA_SAATLERI: ["20:00"], KONU_NOTU: "", SENARYO_NOTU: "", OZEL_KONULAR: []});
   yeni.KANAL_TURU = hedef;
-  await dosyaYaz("ayarlar.json", yeni, `Panel: kanal türü → ${hedef}`);
+  await dosyaYaz("ayarlar.json", taze => { for (const k of ORTAK_AYARLAR) if (k in taze) yeni[k] = taze[k]; return yeni; }, `Panel: kanal türü → ${hedef}`);
 }
 // ✏️ Bir yayın saatinin bütün ayarları: üretilmemiş videoyu düzenler ya da boş saate yeni video planlar
 function konuModal(id, zamanIso) {
@@ -748,6 +757,7 @@ function konuModal(id, zamanIso) {
       <textarea id="kSenaryo" style="min-height:110px">${esc(kendi)}</textarea></details>
     <p class="ince" id="kNotBilgi"></p>
     <div class="butonlar"><button onclick="modalKapat()">Vazgeç</button><button class="ana" id="kGonder">💾 Kaydet</button></div>`);
+  const ilkSure = +$("#kSure").value, ilkGorunum = gorunumDeger("kGorunum");
   const yakinMi = () => { const t = new Date($("#kZaman").value + ":00+03:00"); return (t - new Date()) / 3600e3 <= URETIM_PENCERE; };
   const bilgiYaz = () => $("#kNotBilgi").textContent = yakinMi() && !v
     ? "Bu yayına 1 günden az kaldığı için video hemen üretilecek." : "Video yayın günü sabahı bu ayarlarla üretilir.";
@@ -768,6 +778,11 @@ function konuModal(id, zamanIso) {
     const ortak = {konu, sure: +$("#kSure").value, gorunum: gorunumDeger("kGorunum"), once_izle: $("#kOnceIzle").checked,
                    seri_secim: $("#kSeri").value, ...bicimDegerleri("kKalip"), ...hikayeOzelDeger("k"), video_notu: $("#kNot").value.trim(), baslik: $("#kBaslik").value.trim(),
                    cumleler: $("#kSenaryo").value.split("\n").map(x => x.trim()).filter(Boolean)};
+    if (v) {      // değişmeyen alanı gönderme: hazır metin silinmesin, video "elle düzenlendi" sayılmasın
+      if ($("#kSenaryo").value.trim() === kendi.trim()) delete ortak.cumleler;
+      if (ortak.sure === ilkSure) delete ortak.sure;
+      if (ortak.gorunum === ilkGorunum) delete ortak.gorunum;
+    }
     $("#kGonder").disabled = true;
     try {
       if (v) {
@@ -806,7 +821,7 @@ async function videolar() {
       <div><b style="font-size:22px">${say("yayinda")}</b><div class="alt">✅ yayında</div></div>
       <div><b style="font-size:22px">${say("zamanli")}</b><div class="alt">⏰ YouTube'da bekliyor</div></div>
       <div><b style="font-size:22px">${say("sirada") + say("onay")}</b><div class="alt">📤 yüklenecek</div></div>
-      <div><b style="font-size:22px">${say("uretim")}</b><div class="alt">🎬 üretilecek</div></div></div>
+      <div><b style="font-size:22px">${say("uretim")}</b><div class="alt" style="overflow-wrap:anywhere">🎬 üretilecek</div></div></div>
     <details style="margin-top:8px"><summary class="alt">ℹ️ Bir video nasıl yayınlanır?</summary><ol class="alt">
       <li><b>Her gece/sabah (03:17'den itibaren, GitHub birkaç saat geciktirebilir)</b>: o günün konuları seçilir (güncel haberler + kanalın öğrendikleri) → senaryo → ses → video; panelde <b>▶️ İzle</b> ile görünür.</li>
       ${karsKanali() ? `<li>📊 Karşılaştırma: sistem 6 konu adayı bulur → en ilginci seçilir → rakamlar internetten kontrol edilir → kendi çizim programımız şekilleri çizer (kota yok, ücretsiz).</li>` : ""}
@@ -995,8 +1010,8 @@ function yeniVideoModal() {
       <label>YouTube başlığı (boşsa yapay zekâ yazar)</label><input id="yBaslik" maxlength="95">
       <label>Kendi senaryon (her satır bir cümle = bir sahne; boşsa yapay zekâ yazar)</label>
       <textarea id="ySenaryo" style="min-height:110px"></textarea></details>
-    <p class="ince">Not: YouTube'un günlük yükleme kotası (~6 video) o gün dolmuşsa video ertesi gün 11:07'de yüklenir.
-      Perşembe toplu üretimi sürerken istek sıraya girer, o bitince yapılır.</p>
+    <p class="ince">Not: YouTube'un günlük yükleme sınırı (~6 video) dolmuşsa video ertesi gün yüklenir.
+      O sırada başka bir üretim sürüyorsa isteğin sıraya girer, o bitince yapılır.</p>
     <div class="butonlar"><button onclick="modalKapat()">Vazgeç</button><button class="ana" id="yGonder">⚡ Üret</button></div>`);
   $("#yZamanTur").onchange = e => $("#ySaatKutu").style.display = e.target.value === "saat" ? "" : "none";
   $("#yGonder").onclick = async () => {
@@ -1145,7 +1160,7 @@ async function videoIslem(islem, id, buton) {
   if (islem === "hemen" || islem === "sil") {
     const soru = islem === "hemen"
       ? "Bu video yayın saatini beklemeden HEMEN yayınlansın mı?"
-      : "Bu video YouTube'dan silinsin mi? (Henüz yayınlanmadı; geri alınamaz.)";
+      : "Bu video YouTube'dan silinsin mi? (Geri alınamaz.) TikTok ve Instagram'da sırada bekliyorsa oradan da çekilir; orada yayınlandıysa kendin silmelisin.";
     if (!confirm(soru)) return;
     buton.disabled = true;
     try {
@@ -1161,6 +1176,7 @@ async function videoIslem(islem, id, buton) {
 }
 
 function duzenleModal(v) {
+  const kHook = v.cizim_plani && (v.cizim_plani.hook || []).length === 2 ? v.cizim_plani.hook : null;     // 📊 ekrandaki iki satır
   modalAc(`
     <h3>✏️ ${esc(v.baslik || v.konu)}</h3>
     <div class="uyari">Yeniden üretim 3-5 dakika sürer. Onay modu "otomatik" ise biter bitmez onaylanıp YouTube'a yüklenir; değilse senin onayını bekler.</div>
@@ -1171,7 +1187,9 @@ function duzenleModal(v) {
     </select>
     <div id="dDuzenle">
       <label>YouTube başlığı</label><input id="dBaslik" value="${esc(v.baslik || "")}">
-      <label>Ekran yazısı (ilk 3 saniye, en fazla 6 kelime)</label><input id="dHook" value="${esc(v.hook || "")}">
+      ${kHook ? `<label>Ekran yazısı, büyük satır <span class="ince">(en fazla 20 harf)</span></label><input id="dHook1" maxlength="20" value="${esc(kHook[0])}">
+        <label>Ekran yazısı, küçük satır <span class="ince">(en fazla 32 harf)</span></label><input id="dHook2" maxlength="32" value="${esc(kHook[1])}"><input type="hidden" id="dHook" value="">`
+      : `<label>Ekran yazısı (ilk 3 saniye, en fazla 6 kelime)</label><input id="dHook" value="${esc(v.hook || "")}">`}
       <label>Senaryo (her satır bir cümle = bir sahne)</label><textarea id="dCumleler">${esc((v.cumleler || []).join("\n"))}</textarea>
       ${v.tur === "karsilastirma" ? `<p class="ince">Cümle sayısı aynı kalırsa sadece sesi ve altyazısı değişir; şekiller ve ekrandaki rakamlar aynı kalır. Rakamı ya da konuyu değiştirmek için yukarıdan "baştan yazsın"ı seç.</p>` : ""}
       <label data-kars-gizle>${hikayeKanali() ? "Sahne çizim tarifleri (İngilizce, her satır bir sahne)" : "Görsel arama kelimeleri (İngilizce, her satır bir sahne)"}</label>
@@ -1197,10 +1215,12 @@ function duzenleModal(v) {
     const mod = $("#dMod").value;
     const veri = mod === "duzenle"
       ? {id: v.id, mod, baslik: $("#dBaslik").value, hook: $("#dHook").value, aciklama: $("#dAciklama").value,
+         ...(kHook ? {hook_satirlari: [$("#dHook1").value.trim(), $("#dHook2").value.trim()]} : {}),
          cumleler: satirlar("#dCumleler"), gorsel_kelimeler: satirlar("#dGorsel")}
       : {id: v.id, mod, konu: $("#dKonu").value, ...bicimDegerleri("dKalip"),
          ...($("#dSeri") ? {seri_secim: $("#dSeri").value, video_notu: $("#dNot").value.trim()} : {})};
     Object.assign(veri, hikayeOzelDeger("d"));
+    if (veri.hook_satirlari && !veri.hook_satirlari.every(Boolean)) return bildir("Ekran yazısının iki satırı da dolu olmalı.");
     if (mod === "duzenle" && veri.gorsel_kelimeler.length && veri.gorsel_kelimeler.length !== veri.cumleler.length)
       return bildir("Görsel kelime sayısı cümle sayısıyla aynı olmalı (ya da görsel kutusunu boş bırak).", 5000);
     $("#dGonder").disabled = true;
@@ -1232,6 +1252,8 @@ function kendiVideoKoyModal(zamanIso) {
     if (baslik.length < 3) return bildir("Başlık yaz.");
     if (!zs) return bildir("Yayın saatini seç.");
     const zaman = zs.replace("T", " ");
+    if (new Date(zs + ":00+03:00") < new Date(Date.now() + 20 * 60e3) &&
+        !confirm("Seçtiğin saat geçmiş ya da çok yakın. Video beklemeden HEMEN yayınlansın mı?")) return;
     if (PLAN.some(x => x.yayinlanma === zaman && x.durum !== "reddedildi"))
       if (!confirm("Bu saatte zaten bir video var. Yine de bu saate koyayım mı?")) return;
     // Kimlik = yayın zamanı (YYYYMMDD_HHMM); doluysa bir dakika kaydır
@@ -1415,7 +1437,7 @@ async function ayarlar() {
     <label><input type="checkbox" id="talep" ${a.TALEP_KONTROLU !== false ? "checked" : ""}> 📈 Talep kontrolü: kalıcı konularda 3 kat aday üret, YouTube'da benzer Türkçe Shorts'ların izlenmesine bak, en çok izlenenleri seç</label></div>
     </div>
     <label>${a.KANAL_TURU === "hikaye" ? "📝 Hikâye seçim talimatın (isteğe bağlı)" : "📝 Konu talimatın (isteğe bağlı)"}</label>
-    <p class="ince">${a.KANAL_TURU === "hikaye" ? "Hikâye seçerken uygulanacak <b>kural</b>, en önceliklidir." : "Alan değil, <b>kural</b>: konu seçerken bütün konulara (güncel haberler dahil) uygulanır ve en önceliklidir."}</p>
+    <p class="ince">${a.KANAL_TURU === "hikaye" ? "Hikâye seçerken uygulanacak <b>kural</b>, en önceliklidir." : "Alan değil, <b>kural</b>: konu seçerken bütün konulara uygulanır ve en önceliklidir."}</p>
     <textarea id="konuNotu" placeholder="${a.KANAL_TURU === "hikaye" ? "ör. Daha çok Nasreddin Hoca anlat, hüzünlü hikâyelerden kaçın, hayvan hikâyelerine ağırlık ver" : a.KANAL_TURU === "karsilastirma" ? "ör. Para ve uzay konularına ağırlık ver, savaş konularından kaçın" : "ör. Uzay ve antik uygarlıklara ağırlık ver, hastalık konularından kaçın"}">${esc(a.KONU_NOTU || "")}</textarea>
     <label>${a.KANAL_TURU === "hikaye" ? "🎯 Anlatılmasını istediğin hikâyeler (her satır bir hikâye)" : "🎯 Yapılmasını istediğin belirli konular (her satır bir konu)"}</label>
     <p class="ince">Sıradaki üretimde önce bunlar girer, yapılanlar listeden silinir. Hemen istiyorsan Videolar → ⚡ Yeni video yaptır.</p>
@@ -1534,8 +1556,9 @@ async function ayarlar() {
     <p class="ince" id="karsGorunumNot">📊 Görünüm her videoda aynı kanal temasıdır: renkler, skor tablosu, kelime kelime altyazı ve altta yürüyen salyangoz. Şekilleri kendi programımız çizer; ayar gerekmez.</p>
     <p class="ince" id="hikayeGorunumNot">📖 Hikâye kanalında altyazı sade ve zarif (normal harf, altın vurgu), geçişler yumuşak kararma, müzik huzurlu/masalsı; renk ve yer her videoda aynı kalır (kanal kimliği).</p>
     ${karsKanali() ? `<label style="font-weight:normal"><input type="checkbox" style="width:auto" id="karsDuzen" ${a.KARS_DUZEN !== 1 ? "checked" : ""}> 🖥️ Tam ekran sahne ve "kaç katı" damgası</label>
-      <label style="font-weight:normal"><input type="checkbox" style="width:auto" id="karsKadin" ${a.KARS_KADIN !== false ? "checked" : ""}> 🧍‍♀️ Sahil ve deniz videolarında bikinili kadın (kapalı = eski insan simgesi)</label>
-    <p class="ince">Sahne bütün ekranı kaplar, nesneler daha büyük görünür. Kapatırsan altta mor kart olan eski görünüme döner.</p>` : ""}
+    <p class="ince">Sahne bütün ekranı kaplar, nesneler daha büyük görünür. Kapatırsan altta mor kart olan eski görünüme döner.</p>
+      <label style="font-weight:normal"><input type="checkbox" style="width:auto" id="karsKadin" ${a.KARS_KADIN !== false ? "checked" : ""}> 🧍‍♀️ Sahil ve deniz videolarında bikinili kadın</label>
+    <p class="ince">Sadece deniz ve kumsal sahnelerinde çıkar. Kapatırsan eski insan simgesine döner.</p>` : ""}
     <div id="bilimStil">
     <label><input type="checkbox" id="cesit" ${a.GORSEL_CESITLILIK ? "checked" : ""}> Her videoda farklı stil (vurgu rengi, altyazı yeri, karartma ±%6, geçiş, ekrandaki kelime sayısı)</label>
     <div class="satir"><div><label>Altyazı boyutu</label><input type="number" id="aBoyut" min="60" value="${esc(a.ALTYAZI_BOYUT)}"></div>
@@ -1743,15 +1766,14 @@ async function ayarlar() {
       $("#maliyetSifirla").onclick = async () => {
         if (!confirm("Harcama sayacı şu andan itibaren sıfırdan başlasın mı? (Eski kayıtlar silinmez, İstatistik sekmesinde durur.)")) return;
         try {
-          const taze = await dosyaOku("ayarlar.json", {});
-          taze.MALIYET_SIFIR = new Date().toISOString();
-          await dosyaYaz("ayarlar.json", taze, "Panel: harcama sayacı sıfırlandı");
-          a.MALIYET_SIFIR = taze.MALIYET_SIFIR; tahminYaz(); bildir("🔄 Sayaç sıfırlandı.", 3000);
+          const an = new Date().toISOString();
+          await dosyaYaz("ayarlar.json", taze => ({...taze, MALIYET_SIFIR: an}), "Panel: harcama sayacı sıfırlandı");
+          a.MALIYET_SIFIR = an; tahminYaz(); bildir("🔄 Sayaç sıfırlandı.", 3000);
         } catch (e) { bildir("❌ " + e.message, 6000); }
       };
       $("#aiToplam").innerHTML = `<b>💰 Tahmini toplam: ${dolar(toplam)}/ay (~${Math.round(toplam * TL_KURU)} ₺)</b>${eksik ? " + fiyatı girilmemiş sağlayıcılar" : ""}
         <div class="ince">Son çağrıların gerçek ölçümüne ve seçtiğin modellerin fiyatına göre; ${t.saatSayisi * 30} video/ay varsayımıyla.
-        Ses (Edge / ElevenLabs aboneliği) ve görseller (Pexels, NASA, Cloudflare) bu hesaba girmez; ⚡ ile istediğin uzun videolar daha pahalıdır.</div>`;
+        Ses (ElevenLabs aboneliği) bu hesaba girmez; ⚡ ile istediğin uzun videolar daha pahalıdır.</div>`;
     };
     document.querySelectorAll("[data-gorev]").forEach(sel => sel.addEventListener("change", tahminYaz));
     tahminYaz();
@@ -1999,17 +2021,16 @@ async function ayarlar() {
     try {
       // Sayfa açıkken bot da ayarlar.json'u değiştirmiş olabilir (ör. kullanılan istek konuları silindi).
       // Taze dosyayı al, sadece BU SAYFADA değiştirdiğin alanları üzerine yaz.
-      const taze = await dosyaOku("ayarlar.json", {});
-      const sonuc = {...(typeof taze === "object" && taze ? taze : {})};
-      let degisen = 0;
-      for (const [k, deger] of Object.entries(yeni)) {
-        if (JSON.stringify(deger) !== JSON.stringify(a[k])) { sonuc[k] = deger; degisen++; }
-        else if (!(k in sonuc)) sonuc[k] = deger;
-      }
-      for (const [ayar] of Object.values(BICIMLER))      // varsayılanla aynıysa yazma (sonraki iyileştirmeler gelsin)
-        if (JSON.stringify(sonuc[ayar]) === JSON.stringify(VARSAYILAN_AYARLAR[ayar])) delete sonuc[ayar];
+      const degisen = Object.entries(yeni).filter(([k, deger]) => JSON.stringify(deger) !== JSON.stringify(a[k])).length;
       if (!degisen) { bildir("Değişiklik yok."); $("#ayarKaydet").disabled = false; return; }
-      await dosyaYaz("ayarlar.json", sonuc, "Panel: ayarlar güncellendi");
+      await dosyaYaz("ayarlar.json", taze => {          // araya bot kaydı girerse yeniden en son hâliyle çağrılır
+        const sonuc = {...taze};
+        for (const [k, deger] of Object.entries(yeni))
+          if (JSON.stringify(deger) !== JSON.stringify(a[k]) || !(k in sonuc)) sonuc[k] = deger;
+        for (const [ayar] of Object.values(BICIMLER))      // varsayılanla aynıysa yazma (sonraki iyileştirmeler gelsin)
+          if (JSON.stringify(sonuc[ayar]) === JSON.stringify(VARSAYILAN_AYARLAR[ayar])) delete sonuc[ayar];
+        return sonuc;
+      }, "Panel: ayarlar güncellendi");
       AYAR_DOLU = false;
       Object.assign(a, yeni); AYAR_VID = {...AYAR_VID, ...yeni};
       bildir(`✅ Ayarlar kaydedildi (${degisen} değişiklik).`);
@@ -2310,6 +2331,19 @@ async function izinSeridi() {
   } catch (e) {}
 }
 // Üstteki uyarılar: bot'un yazdığı uyari.json (bakiye bitti vb.), duraklatma, bütçe, son başarısız iş
+// GitHub'ın ücretsiz çalışma süresi ayda 2.000 dk: bu ay ne kadarı gitti (yaklaşık; 6 saatte bir hesaplanır)
+async function calismaDakikasi() {
+  const ay = new Date().toISOString().slice(0, 7), s = JSON.parse(localStorage.getItem("dakika") || "null");
+  if (s && s.ay === ay && Date.now() - s.t < 6 * 3600e3) return s.dk;
+  let dk = 0;
+  for (let i = 1; i <= 8; i++) {
+    const l = (await gh(`/repos/${DEPO}/actions/runs?per_page=100&page=${i}&created=>=${ay}-01`).then(r => r.json())).workflow_runs || [];
+    for (const x of l) if (x.status === "completed" && x.conclusion !== "skipped") dk += Math.max(1, Math.ceil((new Date(x.updated_at) - new Date(x.run_started_at)) / 6e4));
+    if (l.length < 100) break;
+  }
+  localStorage.setItem("dakika", JSON.stringify({ay, t: Date.now(), dk}));
+  return dk;
+}
 async function uyariSeridi() {
   try {
     const [ayar, uyari, plan, mal, isler] = await Promise.all([dosyaOku("ayarlar.json", {}), dosyaOku("uyari.json", {}), dosyaOku("haftalik_plan.json", []),
@@ -2341,6 +2375,9 @@ async function uyariSeridi() {
         `❌ Son <b>${esc(x.name)}</b> işi başarısız oldu (${new Date(x.created_at).toLocaleString("tr-TR", {day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"})}).
         <a href="${esc(x.html_url)}" target="_blank" style="color:inherit">Ayrıntı</a> · <span class="ince">Bir sonraki başarılı işte bu uyarı kalkar.</span>`]));
     }
+    const dk = await calismaDakikasi().catch(() => 0);
+    if (dk >= 1600) satir.push([dk >= 1900 ? "kirmizi" : "sari", `⏱️ <b>GitHub'ın bu ayki ücretsiz çalışma süresinin yaklaşık ${dk} / 2.000 dakikası kullanıldı.</b>
+      <div class="ince">Dolarsa üretim ay başına kadar durur. Ay sonuna kadar elle üretim ve deneme yapma.</div>`]);
     $("#uyariSerit").innerHTML = satir.map(([tur, h]) => `<div class="${tur === "kirmizi" ? "kirmiziSerit" : "uyari"}" style="margin-top:8px">${h}</div>`).join("");
   } catch (e) {}
 }
@@ -2424,9 +2461,7 @@ async function oneriSeridi() {
       const f = fikirler.find(x => x.id === b.dataset.fikir);
       document.querySelectorAll(`[data-fikir="${f.id}"]`).forEach(x => x.disabled = true);
       try {
-        const taze = await dosyaOku("ayarlar.json", {});
-        taze.FIKIR_KARARLARI = {...(taze.FIKIR_KARARLARI || {}), [f.id]: {karar: b.dataset.karar, baslik: f.baslik, aciklama: f.aciklama, zaman: new Date().toISOString().slice(0, 10)}};
-        await dosyaYaz("ayarlar.json", taze, `Panel: fikir ${b.dataset.karar === "evet" ? "onaylandı" : "istenmedi"} (${f.baslik})`);
+        await dosyaYaz("ayarlar.json", taze => ({...taze, FIKIR_KARARLARI: {...(taze.FIKIR_KARARLARI || {}), [f.id]: {karar: b.dataset.karar, baslik: f.baslik, aciklama: f.aciklama, zaman: new Date().toISOString().slice(0, 10)}}}), `Panel: fikir ${b.dataset.karar === "evet" ? "onaylandı" : "istenmedi"} (${f.baslik})`);
         bildir(b.dataset.karar === "evet" ? "👍 Not edildi. Claude Code'a \"onayladığım fikirleri kur\" de." : "Tamam, bu fikir bir daha önerilmeyecek.", 5000);
         oneriSeridi();
       } catch (e) { bildir("❌ " + e.message, 6000); document.querySelectorAll(`[data-fikir="${f.id}"]`).forEach(x => x.disabled = false); }
@@ -2435,15 +2470,17 @@ async function oneriSeridi() {
       const o = bekleyen.find(x => x.id === b.dataset.oneri);
       document.querySelectorAll(`[data-oneri="${o.id}"]`).forEach(x => x.disabled = true);
       try {
-        const taze = await dosyaOku("ayarlar.json", {});
-        if (b.dataset.karar === "uygulandi") {
-          // 📒 öneri karnesi: ne zaman uygulandı + önceki değer (kötüleşirse geri alma önerisi için)
-          const onceki = taze[o.alan] ?? VARSAYILAN_AYARLAR[o.alan] ?? null;
-          oneriUygula(taze, o);
-          taze.ONERI_GECMIS = {...(taze.ONERI_GECMIS || {}), [o.id]: {zaman: new Date().toISOString().slice(0, 10), onceki}};
-        }
-        taze.ONERI_KARARLARI = {...(taze.ONERI_KARARLARI || {}), [o.id]: b.dataset.karar};
-        await dosyaYaz("ayarlar.json", taze, `Panel: öneri ${b.dataset.karar === "uygulandi" ? "uygulandı" : "geçildi"} (${o.alan})`);
+        await dosyaYaz("ayarlar.json", eski => {
+          const taze = structuredClone(eski);
+          if (b.dataset.karar === "uygulandi") {
+            // 📒 öneri karnesi: ne zaman uygulandı + önceki değer (kötüleşirse geri alma önerisi için)
+            const onceki = structuredClone(taze[o.alan] ?? VARSAYILAN_AYARLAR[o.alan] ?? null);
+            oneriUygula(taze, o);
+            taze.ONERI_GECMIS = {...(taze.ONERI_GECMIS || {}), [o.id]: {zaman: new Date().toISOString().slice(0, 10), onceki}};
+          }
+          taze.ONERI_KARARLARI = {...(taze.ONERI_KARARLARI || {}), [o.id]: b.dataset.karar};
+          return taze;
+        }, `Panel: öneri ${b.dataset.karar === "uygulandi" ? "uygulandı" : "geçildi"} (${o.alan})`);
         bildir(b.dataset.karar === "uygulandi" ? "✅ Uygulandı, bir sonraki üretimde geçerli." : "Geçildi, bir daha önerilmeyecek.", 4000);
         oneriSeridi();
         if (SEKME === "ayarlar") sekmeAc("ayarlar");
