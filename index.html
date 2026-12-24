@@ -170,12 +170,13 @@ const GOREVLER_HIKAYE = {
   cizim_kontrol: "Çizim kontrolü (her sahneye bakar, bozuksa yeniden çizdirir)", ceviri: "Çizim stilini İngilizceye çevirme",
   strateji: "Haftalık öğrenme analizi"};
 // 📊 karşılaştırma kanalı (karsilastirma.py)
-const GOREVLER_KARS = {kars_konu: "Karşılaştırma konusu bulma", kars_icerik: "Rakamlar + cümleler + çizim tarifi",
+const GOREVLER_KARS = {kars_konu: "Karşılaştırma konusu bulma", kars_icerik: "Rakamlar + cümleler + çizim tarifi", cizim_usta: "Eksik şekilleri çizme + her sahneye bakma",
   dogrulama: "Rakam kontrolü (internet araması ister)", strateji: "Haftalık öğrenme analizi"};
 // Her işin ne yaptığı ve hangi modelin yeteceği — kısa, sade (kullanıcı isteği 15 Kasım 2026)
 const GOREV_ACIKLAMA = {
   kars_konu: "Her gün 6 konu adayı bulup puanlar, en ilgincini seçer; eskileri tekrarlamaz. Orta model yeter.",
   kars_icerik: "Neyin neyle kıyaslanacağını, rakamları, cümleleri ve çizim tarifini yazar. Orta model yeter.",
+  cizim_usta: "Simgesi olmayan şeyi (ör. köpük böceği) çizer, bir daha çizmemek için saklar; her videonun sahnelerine bakıp yanlış çizimi düzeltir.",
   guncel_konular: "İnternette son günlerin bilim haberlerini bulur. Orta model (Sonnet) yeter.",
   evergreen_konular: "Her zaman ilgi çeken konuları seçer. Orta model yeter.",
   senaryo: "Videoda okunan metni yazar. Videonun kalitesini en çok bu belirler → en iyi model burada değer.",
@@ -190,13 +191,14 @@ const GOREV_ACIKLAMA = {
   ceviri: "Türkçe çizim stilini çizim yapay zekâsı için İngilizceye çevirir. Ucuz model yeter.",
 };
 // Panelde "⛔ Yapma" seçilebilen işler (ortak.KAPATILABILIR_GOREVLER ile aynı)
-const KAPATILABILIR = new Set(["hook_secimi", "dogrulama", "seri_yorum", "strateji", "cizim_kontrol"]);   // güncel konu: İçerik → haber günleri
+const KAPATILABILIR = new Set(["hook_secimi", "dogrulama", "seri_yorum", "strateji", "cizim_kontrol", "cizim_usta"]);   // güncel konu: İçerik → haber günleri
 const GOREV_KAPALI_NOTU = {
   guncel_konular: "internette haber aranmaz, bütün videolar kalıcı (evergreen) konulardan olur",
   hook_secimi: "açılış yarışması yapılmaz, ilk yazılan açılış kullanılır",
   dogrulama: "bilgiler internette kontrol edilmez (daha ucuz, ama hata kaçabilir)",
   seri_yorum: "eski videolara seri ve yorum eklenmez",
   strateji: "haftalık öğrenme yapılmaz, sistem performanstan ders çıkarmaz",
+  cizim_usta: "videonun çizimlerine bakılmaz, yanlış şekil fark edilmeden yayınlanabilir",
   cizim_kontrol: "çizimlere bakılmaz, bozuk çizim (yazı, fazla bacak, başka hayvan) videoya girebilir",
 };
 // ── Aylık maliyet tahmini (ayarlar.py FIYATLAR / MALIYET_PROFILLERI / WEB_ARAMA_FIYATI ile aynı) ──
@@ -211,12 +213,12 @@ const PROFIL_MODELLERI = {   // "Varsayılan" seçilince hangi model çalışır
 const VARSAYILAN_GOREV_MODELI = {guncel_konular: "claude-sonnet-5-5", evergreen_konular: "claude-sonnet-5-5",
   hook_secimi: "claude-haiku-5-5", detaylar: "claude-haiku-5-5", seri_yorum: "claude-haiku-5-5", strateji: "claude-sonnet-5-5",
   hikaye_secimi: "claude-sonnet-5-5", karakter_karti: "claude-haiku-5-5", cizim_kontrol: "claude-haiku-5-5", ceviri: "claude-haiku-5-5",
-  kars_konu: "claude-sonnet-5-5", kars_icerik: "claude-sonnet-5-5"};
+  kars_konu: "claude-sonnet-5-5", kars_icerik: "claude-sonnet-5-5", cizim_usta: "claude-sonnet-5-5"};
 // Ölçüm yoksa kullanılan tipik çağrı büyüklükleri (11 Kasım 2026 ölçümü): [giriş token, çıkış token, web araması]
 const TIPIK_CAGRI = {guncel_konular: [24650, 490, 3], evergreen_konular: [2640, 460, 0], senaryo: [1850, 2570, 0],
   hook_secimi: [1620, 920, 0], dogrulama: [13730, 1830, 2], detaylar: [1150, 1510, 0], seri_yorum: [810, 510, 0], strateji: [6000, 1500, 0],
   hikaye_secimi: [3500, 900, 0], karakter_karti: [700, 400, 0], cizim_kontrol: [1400, 60, 0], ceviri: [200, 150, 0],
-  kars_konu: [2500, 900, 0], kars_icerik: [3500, 2000, 0]};
+  kars_konu: [2500, 900, 0], kars_icerik: [3500, 2000, 0], cizim_usta: [2600, 700, 0]};
 function modelFiyati(model, saglayicilar) {
   if (!model) return null;
   if (model.startsWith("ek")) {
@@ -234,7 +236,7 @@ function aylikCagri(is, ayar) {
   return {senaryo: video, hook_secimi: video, dogrulama: video, detaylar: video,
           guncel_konular: gunluk ? trendGun : 8, evergreen_konular: gunluk ? 30 : 8, strateji: 4, seri_yorum: 0,
           hikaye_secimi: gunluk ? 30 : 8, karakter_karti: 0, cizim_kontrol: video * 22, ceviri: 30,
-          kars_konu: gunluk ? 30 : 8, kars_icerik: video}[is] ?? 0;
+          kars_konu: gunluk ? 30 : 8, kars_icerik: video, cizim_usta: video * 2}[is] ?? 0;
 }
 function cagriBuyuklugu(is, kayitlar) {
   const l = (kayitlar || []).filter(k => k.is === is && (k.giris || k.cikis));
