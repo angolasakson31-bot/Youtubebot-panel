@@ -1616,6 +1616,9 @@ async function ayarlar() {
       <select id="igMod">${secenek(a.INSTAGRAM_MOD || "kapali", [["kapali", "⛔ Kapalı"], ["buffer", "🤖 Buffer ile tam otomatik"]])}</select>
       <p class="ince">Instagram hesabın <b>profesyonel</b> (İçerik üretici) olmalı ve Buffer'a bağlanmalı. Anahtar TikTok ile aynı, yenisi gerekmez. Bağladıktan sonraki videolar YouTube'dan 5 dakika sonra çıkar.</p>
       <button type="button" onclick="tiktokTetik({instagram_test: true}, 'Instagram hesap testi')">🧪 Bağlantıyı dene</button>
+      <label>💬 İlk yorum</label>
+      <p class="ince">YouTube'a atılan yorumun aynısı Instagram'a da atılır (ücretsiz). Yukarıdaki 🔑 listesinde "Instagram yorum anahtarı"nı kaydet → düğmeye bas. Son paylaşılan videoya <b>gerçek bir yorum</b> atılır; çalışırsa sonraki videolarda kendiliğinden devam eder.</p>
+      <button type="button" onclick="tiktokTetik({instagram_yorum_test: true}, 'Instagram yorum denemesi')">💬 Yorumu dene</button>
     </div>
     <details style="margin-top:12px"><summary><b>➕ Ek yapay zekâ sağlayıcıları</b> <span class="alt">(DeepSeek, Gemini, OpenRouter, Groq…)</span></summary>
       <ol class="alt">
@@ -1866,7 +1869,7 @@ async function ayarlar() {
     if (!d.kurulu) { $("#anahtarlar").innerHTML = `<div class="uyari">Kasa henüz kurulmadı. <b>İşler → 🔑 Anahtar testi</b>'ni bir kez çalıştır (1-2 dk), sonra bu sayfayı yenile.</div>`; return; }
     const saglayiciAdi = no => ((a.EK_SAGLAYICILAR || []).find(x => +x.yuva === no) || {}).ad;
     const satirlar = [["CLAUDE_API_KEY", "Claude (Anthropic)"], ["ELEVENLABS_API_KEY", "ElevenLabs"], ["PEXELS_API_KEY", "Pexels"],
-      ["PIXABAY_API_KEY", "Pixabay"], ["CLOUDFLARE_API_KEY", "Cloudflare (görsel) · 1. hesap"], ["CLOUDFLARE_API_KEY_2", "Cloudflare (görsel) · 2. hesap"], ["GEMINI_API_KEY", "Google Gemini (yedek çizici)"], ["BUFFER_API_KEY", "Buffer (TikTok + Instagram paylaşımı)"], ["TIKTOK_CLIENT_SECRET", "TikTok · Client secret (sadece taslak yolu)"], ...[1, 2, 3].map(n => [`EK_API_KEY_${n}`, `Sağlayıcı ${n}${saglayiciAdi(n) ? " · " + saglayiciAdi(n) : ""}`])];
+      ["PIXABAY_API_KEY", "Pixabay"], ["CLOUDFLARE_API_KEY", "Cloudflare (görsel) · 1. hesap"], ["CLOUDFLARE_API_KEY_2", "Cloudflare (görsel) · 2. hesap"], ["GEMINI_API_KEY", "Google Gemini (yedek çizici)"], ["BUFFER_API_KEY", "Buffer (TikTok + Instagram paylaşımı)"], ["INSTAGRAM_TOKEN", "Instagram yorum anahtarı"], ["TIKTOK_CLIENT_SECRET", "TikTok · Client secret (sadece taslak yolu)"], ...[1, 2, 3].map(n => [`EK_API_KEY_${n}`, `Sağlayıcı ${n}${saglayiciAdi(n) ? " · " + saglayiciAdi(n) : ""}`])];
     $("#anahtarlar").innerHTML = satirlar.map(([ad, etiket]) => {
       const var_ = d.adlar.includes(ad);
       return `<div style="margin:10px 0" ${/^(PEXELS|PIXABAY|CLOUDFLARE|GEMINI)/.test(ad) ? "data-kars-gizle" : ""}><div><b>${esc(etiket)}</b> <span class="rozet ${var_ ? "onay" : ""}">${var_ ? "✅ panelden eklendi" : "GitHub secret'ı (varsa)"}</span></div>
