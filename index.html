@@ -116,7 +116,7 @@ const SCOPES = ["https://www.googleapis.com/auth/youtube.upload",
                 "https://www.googleapis.com/auth/youtube.force-ssl"];  // youtube_yetki.py SCOPES ile aynı olmalı
 // ayarlar.py'deki varsayılanların aynısı (ayarlar.json yoksa bunlar gösterilir)
 const VARSAYILAN_AYARLAR = {
-  KARS_KALIP_ACIK: [], KARS_SES_CANLI: true, KARS_DUZEN: 2,
+  KARS_KALIP_ACIK: [], KARS_SES_CANLI: true, KARS_DUZEN: 2, KARS_KADIN: true,
   YAYINLANMA_SAATLERI: ["13:00", "20:00"], TREND_GUNLERI: [3, 4, 5, 6],
   KATEGORILER: ["bilimin açıklayamadığı gizemli olaylar", "uzay ve evrenin akıl almaz gerçekleri",
     "insan beyninin karanlık sırları", "tarihin gizli kalmış olayları",
@@ -1534,6 +1534,7 @@ async function ayarlar() {
     <p class="ince" id="karsGorunumNot">📊 Görünüm her videoda aynı kanal temasıdır: renkler, skor tablosu, kelime kelime altyazı ve altta yürüyen salyangoz. Şekilleri kendi programımız çizer; ayar gerekmez.</p>
     <p class="ince" id="hikayeGorunumNot">📖 Hikâye kanalında altyazı sade ve zarif (normal harf, altın vurgu), geçişler yumuşak kararma, müzik huzurlu/masalsı; renk ve yer her videoda aynı kalır (kanal kimliği).</p>
     ${karsKanali() ? `<label style="font-weight:normal"><input type="checkbox" style="width:auto" id="karsDuzen" ${a.KARS_DUZEN !== 1 ? "checked" : ""}> 🖥️ Tam ekran sahne ve "kaç katı" damgası</label>
+      <label style="font-weight:normal"><input type="checkbox" style="width:auto" id="karsKadin" ${a.KARS_KADIN !== false ? "checked" : ""}> 🧍‍♀️ Sahil ve deniz videolarında bikinili kadın (kapalı = eski insan simgesi)</label>
     <p class="ince">Sahne bütün ekranı kaplar, nesneler daha büyük görünür. Kapatırsan altta mor kart olan eski görünüme döner.</p>` : ""}
     <div id="bilimStil">
     <label><input type="checkbox" id="cesit" ${a.GORSEL_CESITLILIK ? "checked" : ""}> Her videoda farklı stil (vurgu rengi, altyazı yeri, karartma ±%6, geçiş, ekrandaki kelime sayısı)</label>
@@ -1956,6 +1957,7 @@ async function ayarlar() {
         const sec = [...document.querySelectorAll(`[data-stil="${tur}"]:checked`)].map(x => x.value);
         return [tur, sec.length === STIL_TURLERI[tur][1].length ? [] : sec];
       }).filter(([, v]) => v.length)),
+      KARS_KADIN: $("#karsKadin") ? $("#karsKadin").checked : a.KARS_KADIN ?? true,
       KARS_DUZEN: $("#karsDuzen") ? ($("#karsDuzen").checked ? 2 : 1) : a.KARS_DUZEN ?? 2,
       GORSEL_CESITLILIK: $("#cesit").checked, SERI_ETIKETI: $("#seriEt").checked, FON_MUZIGI: $("#muzik").checked,
       MUZIK_SESI: +$("#muzikSes").value / 100, OTOMATIK_YORUM: $("#yorum").checked,
