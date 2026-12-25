@@ -663,7 +663,7 @@ const KARS_KALIP = [["yaris", "🏁 Kim Daha Hızlı?", "yarış: hız ya da ayn
   ["kapisma", "🥊 Kim Kazanır?", "iki rakip 5 turda kapışır"], ["olsaydi", "🔄 Ya Olsaydı?", "insan hayvan gücü alsaydı"],
   ["vucut", "🫀 Vücudunda Ne Oluyor?", "organ organ şaşırtıcı sayılar"]];
 const karsKanali = () => vAyar("KANAL_TURU") === "karsilastirma";
-const karsAdi = k => (KARS_KALIP.find(x => x[0] === k) || [, k])[1];
+const karsAdi = k => k === "soru" ? "❓ Hiç Merak Ettin mi?" : (KARS_KALIP.find(x => x[0] === k) || [, k])[1];   // "soru" seçilemez: sahnelerini Claude Code çizer
 const KANAL_ADLARI = {karsilastirma: "📊 Karşılaştırma kanalı", hikaye: "📖 Hikâye kanalı", bilim: "🔬 Bilim / gizem kanalı"};
 const sistemSecer = () => hikayeKanali() || karsKanali();      // konu boş bırakılabilir
 const BOS_KONU_NOTU = () => karsKanali() ? "Boş bırakırsan konuyu sistem bulur (ya da yaz: ör. Dünyadaki bütün karıncalar mı ağır, insanlar mı?)" : "Boş bırakırsan sistem normal bir gün gibi hikâyeyi kendisi seçer";
