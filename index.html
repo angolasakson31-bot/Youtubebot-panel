@@ -1624,7 +1624,7 @@ async function ayarlar() {
       <h4>🎵 TikTok</h4>
       <label>TikTok'a gönderim</label>
       <select id="ttMod">${secenek(a.TIKTOK_MOD || "kapali", [["kapali", "⛔ Kapalı"], ["buffer", "🤖 Buffer ile tam otomatik"], ["taslak", "📥 Taslak (TikTok'ta bildirim gelir, sen Paylaş'a basarsın)"], ["otomatik", "TikTok izniyle otomatik (TikTok onayı gerekir)"]])}</select>
-      <p class="ince">Buffer seçiliyken her video YouTube'dan 5 dakika sonra TikTok'ta kendiliğinden yayınlanır. Bağladıktan sonraki videolar gider. Videoyu reddedersen ya da saatini değiştirirsen TikTok'taki bekleyen gönderi de düzelir.</p>
+      <p class="ince">Buffer seçiliyken her video YouTube ile aynı saatte TikTok'ta kendiliğinden yayınlanır. Bağladıktan sonraki videolar gider. Videoyu reddedersen ya da saatini değiştirirsen TikTok'taki bekleyen gönderi de düzelir.</p>
       <button type="button" onclick="tiktokTetik({test: true}, 'TikTok hesap testi')">🧪 Bağlantıyı dene</button>
       <button type="button" onclick="tiktokTetik({gonder: true}, 'TikTok sıradaki videoyu gönder')">📤 Bekleyenleri şimdi gönder</button>
       <p class="ince">Buffer anahtarını yukarıdaki 🔑 listesine gir → burada "Buffer ile tam otomatik"i seç → 💾 Kaydet → 🧪 Bağlantıyı dene. Sonuç: İşler → "TikTok İzni".</p>
