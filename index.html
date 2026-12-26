@@ -116,7 +116,7 @@ const SCOPES = ["https://www.googleapis.com/auth/youtube.upload",
                 "https://www.googleapis.com/auth/youtube.force-ssl"];  // youtube_yetki.py SCOPES ile aynı olmalı
 // ayarlar.py'deki varsayılanların aynısı (ayarlar.json yoksa bunlar gösterilir)
 const VARSAYILAN_AYARLAR = {
-  KARS_KALIP_ACIK: [], KARS_SES_CANLI: true, KARS_DUZEN: 2, KARS_KADIN: true, KARS_TAKIP: true, HAZIR_PLAN: true,
+  KARS_KALIP_ACIK: [], KARS_SES_CANLI: true, KARS_DUZEN: 2, KARS_KADIN: true, KARS_TAKIP: true, KARS_SORU_API: false, HAZIR_PLAN: true,
   YAYINLANMA_SAATLERI: ["13:00", "20:00"], TREND_GUNLERI: [3, 4, 5, 6],
   KATEGORILER: ["bilimin açıklayamadığı gizemli olaylar", "uzay ve evrenin akıl almaz gerçekleri",
     "insan beyninin karanlık sırları", "tarihin gizli kalmış olayları",
@@ -1560,6 +1560,7 @@ async function ayarlar() {
       <label style="font-weight:normal"><input type="checkbox" style="width:auto" id="karsKadin" ${a.KARS_KADIN !== false ? "checked" : ""}> 🧍‍♀️ Sahil ve deniz videolarında bikinili kadın</label>
       <label style="font-weight:normal"><input type="checkbox" style="width:auto" id="karsTakip" ${a.KARS_TAKIP !== false ? "checked" : ""}> 👆 Video sonunda "TAKİP ET" düğmesi çıksın</label>
       <label style="font-weight:normal"><input type="checkbox" style="width:auto" id="hazirPlan" ${a.HAZIR_PLAN !== false ? "checked" : ""}> 📦 Metinleri Claude Code hazırlasın (üyelikle; kapalıysa ya da hazır yoksa API yazar)</label>
+      <label style="font-weight:normal"><input type="checkbox" style="width:auto" id="soruApi" ${a.KARS_SORU_API ? "checked" : ""}> ❓ Claude Code hazırlamadıysa günün tek soru videosunu da API yapsın (kapalıysa o saate puan tablolu video gelir)</label>
     <p class="ince">Sadece deniz ve kumsal sahnelerinde çıkar. Kapatırsan eski insan simgesine döner.</p>` : ""}
     <div id="bilimStil">
     <label><input type="checkbox" id="cesit" ${a.GORSEL_CESITLILIK ? "checked" : ""}> Her videoda farklı stil (vurgu rengi, altyazı yeri, karartma ±%6, geçiş, ekrandaki kelime sayısı)</label>
@@ -1983,6 +1984,7 @@ async function ayarlar() {
       }).filter(([, v]) => v.length)),
       KARS_KADIN: $("#karsKadin") ? $("#karsKadin").checked : a.KARS_KADIN ?? true,
       KARS_TAKIP: $("#karsTakip") ? $("#karsTakip").checked : a.KARS_TAKIP ?? true,
+      KARS_SORU_API: $("#soruApi") ? $("#soruApi").checked : a.KARS_SORU_API ?? false,
       HAZIR_PLAN: $("#hazirPlan") ? $("#hazirPlan").checked : a.HAZIR_PLAN ?? true,
       KARS_DUZEN: $("#karsDuzen") ? ($("#karsDuzen").checked ? 2 : 1) : a.KARS_DUZEN ?? 2,
       GORSEL_CESITLILIK: $("#cesit").checked, SERI_ETIKETI: $("#seriEt").checked, FON_MUZIGI: $("#muzik").checked,
